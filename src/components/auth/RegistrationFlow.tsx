@@ -26,6 +26,7 @@ import { getAppName, getAppDescription } from '@/config/app';
 import { registrationService } from '@/services/registration';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
+import { GoogleAuthButton } from './GoogleAuthButton';
 
 interface RegistrationData {
   // Step 1: Personal Info
@@ -97,6 +98,7 @@ export function RegistrationFlow() {
   const { user, setUser } = useAuth();
   const [currentStep, setCurrentStep] = useState(0);
   const [isLoadingGoogleData, setIsLoadingGoogleData] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [data, setData] = useState<RegistrationData>({
     fullName: '',
     dateOfBirth: '',
@@ -184,14 +186,25 @@ export function RegistrationFlow() {
       setCurrentStep(currentStep + 1);
     } else {
       // Complete registration
+      if (isSubmitting) return;
+      setIsSubmitting(true);
       try {
-        // Prepare registration data
-        const registrationData = { ...data };
-        
-        // For social authentication users, don't send password
-        if (data.authProvider !== 'email') {
-          delete registrationData.password;
-        }
+        const nameParts = data.fullName.trim().split(/\s+/);
+        const registrationData = {
+          first_name: nameParts.shift() || '',
+          last_name: nameParts.join(' ') || '-',
+          email: data.email.trim(),
+          password: data.password,
+          password_confirmation: data.password,
+          date_of_birth: data.dateOfBirth,
+          gender: data.gender,
+          location: data.location,
+          radius: data.radius,
+          selectedSports: data.selectedSports.map(Number),
+          skillLevels: data.skillLevels,
+          mainGoal: data.mainGoal,
+          authProvider: data.authProvider,
+        };
         
         console.log('Registration data being sent:', registrationData);
         const result = await registrationService.register(registrationData);
@@ -222,6 +235,8 @@ export function RegistrationFlow() {
         } else {
           toast.error(error.response?.data?.message || 'Registration failed');
         }
+      } finally {
+        setIsSubmitting(false);
       }
     }
   };
@@ -247,7 +262,7 @@ export function RegistrationFlow() {
       case 5:
         return <SkillLevelStep data={data} updateData={updateData} onNext={nextStep} onBack={prevStep} />;
       case 6:
-        return <GoalsStep data={data} updateData={updateData} onNext={nextStep} onBack={prevStep} />;
+        return <GoalsStep data={data} updateData={updateData} onNext={nextStep} onBack={prevStep} isSubmitting={isSubmitting} />;
       default:
         return null;
     }
@@ -413,15 +428,7 @@ function WelcomeStep({ onNext }: { onNext: () => void }) {
           Continue with Facebook
         </Button>
         
-        <Button 
-          variant="outline" 
-          className="w-full" 
-          onClick={() => handleSocialAuth('google')}
-          disabled={isLoading}
-        >
-          <Mail className="h-4 w-4 mr-2" />
-          Continue with Google
-        </Button>
+        <GoogleAuthButton />
         
         <Button 
           variant="outline" 
@@ -879,12 +886,14 @@ function GoalsStep({
   data, 
   updateData, 
   onNext, 
-  onBack 
+  onBack,
+  isSubmitting,
 }: { 
   data: RegistrationData; 
   updateData: (updates: Partial<RegistrationData>) => void; 
   onNext: () => void; 
   onBack: () => void; 
+  isSubmitting: boolean;
 }) {
   return (
     <div className="space-y-6">
@@ -913,14 +922,12 @@ function GoalsStep({
         </div>
       </RadioGroup>
 
-      <Button className="w-full" onClick={onNext} disabled={!data.mainGoal}>
-        Next
+      <Button className="w-full" onClick={onNext} disabled={!data.mainGoal || isSubmitting}>
+        {isSubmitting ? 'Creating account…' : 'Complete Registration'}
       </Button>
     </div>
   );
 }
-
-
 
 
 

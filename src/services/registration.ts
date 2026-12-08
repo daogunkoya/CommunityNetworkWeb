@@ -10,13 +10,10 @@ export interface RegistrationData {
   gender: string;
   location: string;
   radius: number;
-  main_goal: string;
-  auth_provider?: string;
-  auth_provider_id?: string;
-  skill_levels?: Array<{
-    game_type_id: number;
-    skill_level: string;
-  }>;
+  selectedSports: number[];
+  skillLevels: Record<string, string>;
+  mainGoal: string;
+  authProvider: string;
 }
 
 export interface RegistrationResponse {
@@ -32,6 +29,12 @@ export const registrationService = {
   async register(data: RegistrationData): Promise<{ user: any; token: string; }> {
     try {
       const response = await api.post('/registration/register', data);
+
+      if (response.status >= 400) {
+        const error = new Error(response.data?.message || 'Registration failed') as Error & { response?: typeof response };
+        error.response = response;
+        throw error;
+      }
       
       if (response.data && response.data.data) {
         return response.data.data;
@@ -75,4 +78,3 @@ export const registrationService = {
     }
   }
 };
-

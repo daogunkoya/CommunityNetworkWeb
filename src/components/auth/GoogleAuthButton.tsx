@@ -85,33 +85,11 @@ export function GoogleAuthButton({ onSuccess, onError, className }: GoogleAuthBu
         throw new Error(authResult.message || 'Google authentication failed - invalid response structure');
       }
       
-      // Check if user is new or existing
-      const isNewUser = !authResult.data.user.date_of_birth || !authResult.data.user.gender || !authResult.data.user.location;
-        
-        if (isNewUser) {
-          // User exists but needs to complete registration
-          const token = typeof authResult.data.token === 'string' 
-            ? authResult.data.token 
-            : (authResult.data.token as any).accessToken;
-          
-          // Store Google user data
-          const googleData = {
-            ...googleUserData,
-            token: token,
-            user: authResult.data.user
-          };
-          
-          sessionStorage.setItem('google_user_data', JSON.stringify(googleData));
-          
-          toast.success('Google authentication successful! Please complete your registration.');
-          navigate('/register?source=google');
-        } else {
-          // User is fully registered, log them in directly
-          const token = typeof authResult.data.token === 'string' 
-            ? authResult.data.token 
-            : (authResult.data.token as any).accessToken;
-          localStorage.setItem('auth_token', token);
-          localStorage.setItem('user', JSON.stringify(authResult.data.user));
+      const token = typeof authResult.data.token === 'string'
+        ? authResult.data.token
+        : (authResult.data.token as any).accessToken;
+      localStorage.setItem('auth_token', token);
+      localStorage.setItem('user', JSON.stringify(authResult.data.user));
         
         // Update the auth context
         setUser(authResult.data.user);
@@ -120,8 +98,7 @@ export function GoogleAuthButton({ onSuccess, onError, className }: GoogleAuthBu
         toast.success('Welcome back! You have been logged in successfully.');
         
         // Navigate to dashboard
-        navigate('/dashboard');
-      }
+      navigate('/dashboard');
       
       if (onSuccess) {
         onSuccess(authResult.data.user);
@@ -139,10 +116,8 @@ export function GoogleAuthButton({ onSuccess, onError, className }: GoogleAuthBu
   };
 
   const handleGoogleAuth = async () => {
-    // For development/testing, use mock data if Google is not configured
     if (!googleInitialized || !window.google?.accounts) {
-      console.log('Google not initialized, using mock data for development');
-      await handleMockGoogleAuth();
+      toast.error('Google sign-in is unavailable. Please try again shortly.');
       return;
     }
     
@@ -159,8 +134,7 @@ export function GoogleAuthButton({ onSuccess, onError, className }: GoogleAuthBu
       });
     } catch (error: any) {
       console.error('Google auth error:', error);
-      console.log('Falling back to mock authentication for development');
-      await handleMockGoogleAuth();
+      toast.error(error.message || 'Google authentication failed');
     }
   };
 

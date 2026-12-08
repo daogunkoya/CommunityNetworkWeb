@@ -144,7 +144,7 @@ export const authService = {
   async socialAuth(data: SocialAuthData): Promise<AuthResponse> {
     try {
       const response = await api.post('/auth', {
-        auth_type: data.provider === 'google' ? 2 : 1,
+        auth_type: data.provider === 'google' ? 2 : data.provider === 'facebook' ? 3 : 4,
         credentials: {
           access_token: data.token,
           provider_id: data.userData.id,
