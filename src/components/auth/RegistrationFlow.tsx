@@ -10,14 +10,11 @@ import { Slider } from '@/components/ui/slider';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
-import { 
-  Facebook, 
-  Apple, 
-  Mail, 
+import {
+  Mail,
   MapPin, 
   Users, 
   Bell, 
-  Activity,
   ArrowLeft,
   ArrowRight,
   Check
@@ -95,7 +92,7 @@ const facilities = [
 
 export function RegistrationFlow() {
   const navigate = useNavigate();
-  const { user, setUser } = useAuth();
+  const { setUser } = useAuth();
   const [currentStep, setCurrentStep] = useState(0);
   const [isLoadingGoogleData, setIsLoadingGoogleData] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -372,40 +369,6 @@ function AccountStep({
   );
 }
 function WelcomeStep({ onNext }: { onNext: () => void }) {
-  const [isLoading, setIsLoading] = useState(false);
-
-  const handleSocialAuth = async (provider: 'facebook' | 'google' | 'apple') => {
-    setIsLoading(true);
-    try {
-      // For now, we'll simulate social auth
-      // In a real implementation, you'd integrate with the actual social providers
-      const mockUserData = {
-        id: `mock_${provider}_id_${Date.now()}`,
-        name: `User ${provider}`,
-        email: `user_${provider}@example.com`,
-      };
-
-      const result = await registrationService.socialAuth({
-        provider,
-        token: 'mock_token',
-        userData: mockUserData,
-      });
-
-      if (result.isNewUser) {
-        // If new user, continue with registration flow
-        onNext();
-      } else {
-        // If existing user, log them in
-        toast.success('Login successful!');
-        window.location.href = '/dashboard';
-      }
-    } catch (error: any) {
-      toast.error('Social authentication failed');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   const handleEmailSignup = () => {
     // Set auth provider to email and continue
     onNext();
@@ -419,26 +382,7 @@ function WelcomeStep({ onNext }: { onNext: () => void }) {
       </div>
 
       <div className="space-y-3">
-        <Button 
-          className="w-full bg-blue-600 hover:bg-blue-700" 
-          onClick={() => handleSocialAuth('facebook')}
-          disabled={isLoading}
-        >
-          <Facebook className="h-4 w-4 mr-2" />
-          Continue with Facebook
-        </Button>
-        
         <GoogleAuthButton />
-        
-        <Button 
-          variant="outline" 
-          className="w-full" 
-          onClick={() => handleSocialAuth('apple')}
-          disabled={isLoading}
-        >
-          <Apple className="h-4 w-4 mr-2" />
-          Continue with Apple
-        </Button>
       </div>
 
       <div className="relative">
@@ -454,7 +398,6 @@ function WelcomeStep({ onNext }: { onNext: () => void }) {
         variant="outline" 
         className="w-full" 
         onClick={handleEmailSignup}
-        disabled={isLoading}
       >
         <Mail className="h-4 w-4 mr-2" />
         Sign up with email
@@ -928,7 +871,6 @@ function GoalsStep({
     </div>
   );
 }
-
 
 
 
