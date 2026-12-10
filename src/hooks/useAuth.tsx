@@ -1,4 +1,5 @@
 import { useState, useEffect, createContext, useContext } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { authService } from '@/services/auth';
 import { profileService } from '@/services/profile';
 import { AuthUser, LoginCredentials, RegisterData } from '@/types/auth';
@@ -16,6 +17,7 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const queryClient = useQueryClient();
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -47,7 +49,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
 
     checkAuth();
-  }, []);
+    const clearSession = () => {
+      queryClient.clear();
+      setUser(null);
+    };
+    window.addEventListener('auth:unauthorized', clearSession);
+    return () => window.removeEventListener('auth:unauthorized', clearSession);
+  }, [queryClient]);
 
   const signUp = async (email: string, password: string, userData: any) => {
     try {
@@ -102,7 +110,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       // Store user and token in localStorage
-      authService.setStoredUser(response.data.user || response?.user);
+      authService.setStoredUser(response.data.user);
       // Handle both string and object token formats
       const token = typeof response.data.token === 'string'
         ? response.data.token
@@ -119,6 +127,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signOut = async () => {
     try {
       await authService.logout();
+      queryClient.clear();
       setUser(null);
       return { error: null };
     } catch (error: any) {

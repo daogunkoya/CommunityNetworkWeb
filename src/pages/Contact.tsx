@@ -9,6 +9,8 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { sendContactMessage } from '@/services/contact';
+import axios from 'axios';
 
 const Contact = () => {
   const navigate = useNavigate();
@@ -25,12 +27,15 @@ const Contact = () => {
     e.preventDefault();
     setIsSubmitting(true);
 
-    // Simulate form submission (replace with actual API call)
-    setTimeout(() => {
-      toast.success('Thank you for contacting us! We will get back to you soon.');
+    try {
+      const response = await sendContactMessage(formData);
+      toast.success(response.data.message);
       setFormData({ name: '', email: '', subject: '', message: '', category: 'general' });
+    } catch (error) {
+      toast.error(axios.isAxiosError(error) ? error.response?.data?.message || 'Message could not be sent. Please try again.' : 'Message could not be sent. Please try again.');
+    } finally {
       setIsSubmitting(false);
-    }, 1000);
+    }
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
@@ -278,4 +283,3 @@ const Contact = () => {
 };
 
 export default Contact;
-

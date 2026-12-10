@@ -350,7 +350,7 @@ class MessagesService {
       if (response.data.success) {
         // Filter by type if specified
         let conversations = response.data.data;
-        if (type && type !== 'all') {
+        if (type) {
           conversations = conversations.filter((conv: any) => conv.type === type);
         }
         console.log('✅ Using real conversations:', conversations);
@@ -478,5 +478,4 @@ class MessagesService {
 }
 
 export default new MessagesService();
-
 

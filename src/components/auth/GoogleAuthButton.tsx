@@ -52,11 +52,9 @@ export function GoogleAuthButton({ onSuccess, onError, className }: GoogleAuthBu
     setIsLoading(true);
     
     try {
-      console.log('Google response:', response);
       
       // Decode the JWT token to get user info
       const payload = JSON.parse(atob(response.credential.split('.')[1]));
-      console.log('Google user payload:', payload);
       
       const googleUserData = {
         email: payload.email,
@@ -94,7 +92,6 @@ export function GoogleAuthButton({ onSuccess, onError, className }: GoogleAuthBu
         // Update the auth context
         setUser(authResult.data.user);
         
-        console.log('User logged in successfully, redirecting to dashboard...');
         toast.success('Welcome back! You have been logged in successfully.');
         
         // Navigate to dashboard
@@ -104,7 +101,6 @@ export function GoogleAuthButton({ onSuccess, onError, className }: GoogleAuthBu
         onSuccess(authResult.data.user);
       }
     } catch (error: any) {
-      console.error('Google auth error:', error);
       toast.error(error.message || 'Google authentication failed');
       
       if (onError) {
@@ -133,7 +129,6 @@ export function GoogleAuthButton({ onSuccess, onError, className }: GoogleAuthBu
         }
       });
     } catch (error: any) {
-      console.error('Google auth error:', error);
       toast.error(error.message || 'Google authentication failed');
     }
   };

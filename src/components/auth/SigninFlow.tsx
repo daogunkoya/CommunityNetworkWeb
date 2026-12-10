@@ -75,7 +75,6 @@ export function SigninFlow() {
       navigate('/dashboard');
 
     } catch (error: any) {
-      console.error('Signin error:', error);
       toast.error(error?.message || 'Signin failed');
     } finally {
       setIsLoading(false);
@@ -84,11 +83,9 @@ export function SigninFlow() {
 
   const handleGoogleSuccess = (userData: any) => {
     // Google auth will redirect to registration flow
-    console.log('Google auth successful:', userData);
   };
 
   const handleGoogleError = (error: any) => {
-    console.error('Google auth error:', error);
     toast.error('Google authentication failed');
   };
 
@@ -168,6 +165,7 @@ export function SigninFlow() {
                 <Label htmlFor="email">Email</Label>
                 <Input
                   id="email"
+                  autoComplete="email"
                   type="email"
                   placeholder="Enter your email"
                   value={data.email}
@@ -180,6 +178,7 @@ export function SigninFlow() {
                 <div className="relative">
                   <Input
                     id="password"
+                    autoComplete="current-password"
                     type={showPassword ? 'text' : 'password'}
                     placeholder="Enter your password"
                     value={data.password}
@@ -191,6 +190,7 @@ export function SigninFlow() {
                     size="sm"
                     className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
                     onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
                   >
                     {showPassword ? (
                       <EyeOff className="h-4 w-4" />
@@ -208,6 +208,8 @@ export function SigninFlow() {
               >
                 {isLoading ? 'Signing in...' : 'Sign In'}
               </Button>
+              <Button variant="link" onClick={() => navigate('/forgot-password')}>Forgot password?</Button>
+              <Button variant="link" onClick={() => navigate('/resend-verification')}>Resend verification email</Button>
             </div>
             
             <div className="text-center">

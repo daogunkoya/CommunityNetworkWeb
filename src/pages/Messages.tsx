@@ -83,7 +83,7 @@ const CreateConversationModal = ({
         if (response.data.success && response.data.data) {
           // Filter out the current user from the list - ensure data is an array
           const usersData = Array.isArray(response.data.data) ? response.data.data : [];
-          const currentUser = JSON.parse(localStorage.getItem('auth_user') || '{}');
+          const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
           const filteredUsers = usersData.filter((user: User) => user?.id !== currentUser?.id);
           console.log('Filtered users for modal:', filteredUsers.map(u => u?.full_name).filter(Boolean));
           return filteredUsers;

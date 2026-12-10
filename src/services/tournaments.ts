@@ -4,24 +4,37 @@ export interface Tournament {
   id: number;
   name: string;
   description: string;
-  game_type_id: number;
-  game_type: {
-    id: number;
-    name: string;
-    color: string;
-  };
+  sport: { id: number; name: string; color: string };
+  organiser: { id: number; name: string; avatar?: string };
   starts_at: string;
   ends_at: string;
+  registration_deadline: string;
   location: string;
+  address: string;
   max_participants: number;
   current_participants: number;
-  entry_fee: number;
-  prize_pool: number;
-  status: 'upcoming' | 'ongoing' | 'completed' | 'cancelled';
-  is_registered: boolean;
-  created_by: number;
-  created_at: string;
-  updated_at: string;
+  entry_fee: string;
+  prize_pool: string;
+  prize_description: string;
+  skill_level: number;
+  skill_level_label: string;
+  rules: string;
+  format: string;
+  status: string;
+  registration_enabled: boolean;
+  is_full: boolean;
+  user_participation: { is_registered: boolean; can_register: boolean };
+  participants?: Array<{ id: number; name: string; avatar?: string; is_waiting: boolean }>;
+}
+
+export function canRegisterTournament(tournament: Tournament, now = Date.now()): boolean {
+  return ['approved', 'open', 'filling-fast', 'almost-full', 'upcoming'].includes(tournament.status)
+    && tournament.registration_enabled
+    && !tournament.user_participation?.is_registered
+    && !tournament.is_full
+    && tournament.current_participants < tournament.max_participants
+    && new Date(tournament.registration_deadline.replace(' ', 'T')).getTime() > now
+    && new Date(tournament.starts_at.replace(' ', 'T')).getTime() > now;
 }
 
 export interface TournamentFilters {
@@ -103,7 +116,7 @@ export const tournamentsService = {
 
   async unregisterFromTournament(id: number): Promise<{ success: boolean; message: string }> {
     try {
-      const response = await api.delete(`/tournaments/${id}/register`);
+      const response = await api.delete(`/tournaments/${id}/unregister`);
       return response.data;
     } catch (error: any) {
       throw new Error('Failed to unregister from tournament');
@@ -137,9 +150,9 @@ export const tournamentsService = {
     }
   },
 
-  async rejectTournament(id: number): Promise<{ success: boolean; message: string }> {
+  async rejectTournament(id: number, reason: string): Promise<{ success: boolean; message: string }> {
     try {
-      const response = await api.post(`/tournaments/${id}/reject`);
+      const response = await api.post(`/tournaments/${id}/reject`, { reason });
       return response.data;
     } catch (error: any) {
       throw new Error('Failed to reject tournament');
@@ -156,4 +169,4 @@ export const tournamentsService = {
       throw new Error(error.response?.data?.message || 'Failed to fetch available game types');
     }
   }
-}; 
+};

@@ -1,7 +1,8 @@
+import { useNavigate } from 'react-router-dom';
 import React, { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
-import { tournamentsService } from '@/services/tournaments';
+import { tournamentsService, canRegisterTournament, type TournamentFilters } from '@/services/tournaments';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -12,6 +13,7 @@ import { useToast } from '@/hooks/use-toast';
 import { CreateTournamentModal } from '@/components/CreateTournamentModal';
 
 const Tournament = () => {
+  const navigate = useNavigate();
   const { user, isLoggedIn } = useAuth();
   const { toast } = useToast();
   const [filters, setFilters] = useState({
@@ -46,7 +48,7 @@ const Tournament = () => {
 
   // Convert filter values for API calls
   const getApiFilters = () => {
-    const apiFilters = { ...filters };
+    const apiFilters: TournamentFilters = { ...filters };
     if (apiFilters.game_type === 'all') apiFilters.game_type = '';
     if (apiFilters.status === 'all') apiFilters.status = '';
     apiFilters.filter_by_interests = showAllSports ? 'false' : 'true';
@@ -58,9 +60,7 @@ const Tournament = () => {
     queryFn: () => tournamentsService.getTournaments(getApiFilters()),
     staleTime: 5 * 60 * 1000, // 5 minutes
     retry: 1, // Only retry once to prevent long loading
-    onError: (error) => {
-      console.error('Tournament query error:', error);
-    }
+
   });
 
   // Update user interests and filtering state when data changes
@@ -167,6 +167,7 @@ const Tournament = () => {
             <div className="relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
               <Input
+                aria-label="Search tournaments"
                 placeholder="Search tournaments..."
                 value={filters.search}
                 onChange={(e) => handleFilterChange('search', e.target.value)}
@@ -304,7 +305,7 @@ const Tournament = () => {
                 </div>
               </div>
               <div className="flex gap-2">
-                {tournaments[0].is_registered ? (
+                {tournaments[0].user_participation.is_registered ? (
                   <Button 
                     variant="outline" 
                     onClick={() => handleUnregister(tournaments[0].id)}
@@ -314,12 +315,12 @@ const Tournament = () => {
                 ) : (
                   <Button 
                     onClick={() => handleRegister(tournaments[0].id)}
-                    disabled={tournaments[0].current_participants >= tournaments[0].max_participants}
+                    disabled={!canRegisterTournament(tournaments[0])}
                   >
                     Register Now
                   </Button>
                 )}
-                <Button variant="outline">View Details</Button>
+                <Button variant="outline" onClick={() => navigate(`/tournament/${tournaments[0].id}`)}>View Details</Button>
               </div>
             </CardContent>
           </Card>
@@ -393,7 +394,7 @@ const Tournament = () => {
                   </div>
                   
                   <div className="flex gap-2">
-                    {tournament.is_registered ? (
+                    {tournament.user_participation.is_registered ? (
                       <Button 
                         variant="outline" 
                         size="sm"
@@ -406,13 +407,13 @@ const Tournament = () => {
                       <Button 
                         size="sm"
                         onClick={() => handleRegister(tournament.id)}
-                        disabled={tournament.current_participants >= tournament.max_participants}
+                        disabled={!canRegisterTournament(tournament)}
                         className="flex-1"
                       >
-                        {tournament.current_participants >= tournament.max_participants ? 'Full' : 'Register'}
+                        {tournament.current_participants >= tournament.max_participants ? 'Full' : !canRegisterTournament(tournament) ? 'Registration Closed' : 'Register'}
                       </Button>
                     )}
-                    <Button variant="outline" size="sm">Details</Button>
+                    <Button variant="outline" size="sm" onClick={() => navigate(`/tournament/${tournament.id}`)}>Details</Button>
                   </div>
                 </CardContent>
               </Card>

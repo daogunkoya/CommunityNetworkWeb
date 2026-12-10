@@ -1,6 +1,7 @@
 import { api } from './api';
 
 export interface GameType {
+  icon_path?: string;
   id: number;
   name: string;
   color: string;
@@ -294,4 +295,4 @@ class DiscussionService {
   }
 }
 
-export default new DiscussionService(); 
+export default new DiscussionService();

@@ -21,6 +21,7 @@ import LandingPage from "./pages/LandingPage";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
 import TermsOfService from "./pages/TermsOfService";
 import Contact from "./pages/Contact";
+import AccountRecovery from './pages/AccountRecovery';
 import Eula from "./pages/Eula";
 import { RegistrationFlow } from './components/auth/RegistrationFlow';
 import { SigninFlow } from './components/auth/SigninFlow';
@@ -52,6 +53,10 @@ const AppRoutes = () => {
       <Route path="/terms" element={<TermsOfService />} />
       <Route path="/eula" element={<Eula />} />
       <Route path="/contact" element={<Contact />} />
+      <Route path="/forgot-password" element={<AccountRecovery />} />
+      <Route path="/reset-password" element={<AccountRecovery />} />
+      <Route path="/verify-email" element={<AccountRecovery />} />
+      <Route path="/resend-verification" element={<AccountRecovery />} />
 
       {/* Landing page - always show for root path */}
       <Route path="/" element={<LandingPage />} />

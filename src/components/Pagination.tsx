@@ -58,6 +58,7 @@ export function Pagination({
           variant="outline"
           size="sm"
           onClick={() => onPageChange(currentPage - 1)}
+          aria-label="Previous page"
           disabled={currentPage === 1 || isLoading}
           className="h-8 w-8 p-0"
         >
@@ -92,6 +93,7 @@ export function Pagination({
           variant="outline"
           size="sm"
           onClick={() => onPageChange(currentPage + 1)}
+          aria-label="Next page"
           disabled={currentPage === lastPage || isLoading}
           className="h-8 w-8 p-0"
         >
@@ -100,4 +102,4 @@ export function Pagination({
       </div>
     </div>
   );
-} 
+}

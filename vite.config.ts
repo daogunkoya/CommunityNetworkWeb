@@ -4,6 +4,8 @@ import path from "path";
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
+  // Legacy diagnostics include personal data; never ship browser console payloads.
+  esbuild: mode === 'production' ? { drop: ['console', 'debugger'] } : undefined,
   server: {
     host: "::",
     port: 8080,

@@ -135,7 +135,6 @@ export function RegistrationFlow() {
           // Store the authentication token if available
           if (googleData.token) {
             localStorage.setItem('auth_token', googleData.token);
-            console.log('Google auth token stored:', googleData.token);
           }
           
           // Clear the stored data
@@ -146,7 +145,6 @@ export function RegistrationFlow() {
           
           toast.success('Google data loaded! Please complete your registration.');
         } catch (error) {
-          console.error('Error parsing Google user data:', error);
           toast.error('Failed to load Google authentication data. Please try signing in again.');
           navigate('/signin');
         } finally {
@@ -154,7 +152,6 @@ export function RegistrationFlow() {
         }
       } else {
         // No Google data found, redirect back to signin
-        console.warn('No Google user data found in storage');
         toast.error('Google authentication data not found. Please try signing in again.');
         navigate('/signin');
         setIsLoadingGoogleData(false);
@@ -203,21 +200,16 @@ export function RegistrationFlow() {
           authProvider: data.authProvider,
         };
         
-        console.log('Registration data being sent:', registrationData);
         const result = await registrationService.register(registrationData);
-        console.log('Registration result received:', result);
-        console.log('Registration result type:', typeof result);
-        console.log('Registration result keys:', Object.keys(result || {}));
-        console.log('Full registration response:', JSON.stringify(result, null, 2));
         
         // Store authentication data and update auth context
         localStorage.setItem('auth_token', result.token);
-        localStorage.setItem('auth_user', JSON.stringify(result.user));
+        localStorage.setItem('user', JSON.stringify(result.user));
+        localStorage.removeItem('auth_user');
         setUser(result.user);
         toast.success('Registration successful! Welcome to MatchGrinder!');
         navigate('/dashboard');
       } catch (error: any) {
-        console.error('Registration error:', error);
         
         // Handle validation errors specifically
         if (error.response?.status === 422 && error.response?.data?.errors) {
@@ -537,7 +529,6 @@ function LocationStep({
         ];
         setSuggestions(mockSuggestions);
       } catch (error) {
-        console.error('Error fetching location suggestions:', error);
       } finally {
         setIsLoading(false);
       }
@@ -646,7 +637,6 @@ function SportsStep({
         const sportsData = await registrationService.getSports();
         setAvailableSports(sportsData);
       } catch (error) {
-        console.error('Error fetching sports:', error);
         // Fallback to hardcoded sports if API fails
         setAvailableSports(sports);
       } finally {
@@ -743,7 +733,6 @@ function SkillLevelStep({
         const sportsData = await registrationService.getSports();
         setAvailableSports(sportsData);
       } catch (error) {
-        console.error('Error fetching sports:', error);
         // Fallback to hardcoded sports if API fails
         setAvailableSports(sports);
       } finally {
@@ -871,6 +860,4 @@ function GoalsStep({
     </div>
   );
 }
-
-
 

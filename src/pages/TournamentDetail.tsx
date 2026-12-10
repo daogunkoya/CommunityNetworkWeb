@@ -27,7 +27,7 @@ import { Progress } from '@/components/ui/progress';
 import { Separator } from '@/components/ui/separator';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { useAuth } from '@/hooks/useAuth';
-import { tournamentsService } from '@/services/tournaments';
+import { tournamentsService, canRegisterTournament } from '@/services/tournaments';
 import { EditTournamentModal } from '@/components/EditTournamentModal';
 
 interface TournamentDetailProps {}
@@ -46,13 +46,13 @@ export default function TournamentDetail({}: TournamentDetailProps) {
     error
   } = useQuery({
     queryKey: ['tournament', id],
-    queryFn: () => tournamentService.getTournament(parseInt(id!)),
+    queryFn: () => tournamentsService.getTournament(parseInt(id!)),
     enabled: !!id && isLoggedIn,
   });
 
   // Registration mutation
   const registerMutation = useMutation({
-    mutationFn: () => tournamentService.registerForTournament(parseInt(id!)),
+    mutationFn: () => tournamentsService.registerForTournament(parseInt(id!)),
     onSuccess: () => {
       toast.success('Successfully registered for tournament!');
       queryClient.invalidateQueries({ queryKey: ['tournament', id] });
@@ -65,7 +65,7 @@ export default function TournamentDetail({}: TournamentDetailProps) {
 
   // Unregister mutation
   const unregisterMutation = useMutation({
-    mutationFn: () => tournamentService.unregisterFromTournament(parseInt(id!)),
+    mutationFn: () => tournamentsService.unregisterFromTournament(parseInt(id!)),
     onSuccess: () => {
       toast.success('Successfully unregistered from tournament');
       queryClient.invalidateQueries({ queryKey: ['tournament', id] });
@@ -78,7 +78,7 @@ export default function TournamentDetail({}: TournamentDetailProps) {
 
   // Admin approval mutation
   const approveMutation = useMutation({
-    mutationFn: () => tournamentService.approveTournament(parseInt(id!)),
+    mutationFn: () => tournamentsService.approveTournament(parseInt(id!)),
     onSuccess: () => {
       toast.success('Tournament approved successfully!');
       queryClient.invalidateQueries({ queryKey: ['tournament', id] });
@@ -91,7 +91,7 @@ export default function TournamentDetail({}: TournamentDetailProps) {
 
   // Reject mutation
   const rejectMutation = useMutation({
-    mutationFn: (reason: string) => tournamentService.rejectTournament(parseInt(id!), reason),
+    mutationFn: (reason: string) => tournamentsService.rejectTournament(parseInt(id!), reason),
     onSuccess: () => {
       toast.success('Tournament rejected');
       queryClient.invalidateQueries({ queryKey: ['tournament', id] });
@@ -107,7 +107,7 @@ export default function TournamentDetail({}: TournamentDetailProps) {
       <div className="container mx-auto px-4 py-8">
         <div className="text-center">
           <h1 className="text-2xl font-bold mb-4">Please log in to view tournament details</h1>
-          <Button onClick={() => navigate('/auth')}>Go to Login</Button>
+          <Button onClick={() => navigate('/signin')}>Go to Login</Button>
         </div>
       </div>
     );
@@ -140,7 +140,7 @@ export default function TournamentDetail({}: TournamentDetailProps) {
   const canEdit = isOrganiser && tournament.status === 'draft';
   const canApprove = isAdmin && tournament.status === 'pending_approval';
   const isRegistered = tournament.user_participation?.is_registered;
-  const canRegister = tournament.registration_enabled && !isRegistered && !tournament.is_full;
+  const canRegister = canRegisterTournament(tournament);
 
   const getStatusIcon = (status: string) => {
     switch (status) {
@@ -449,6 +449,7 @@ export default function TournamentDetail({}: TournamentDetailProps) {
                 <Button
                   variant="ghost"
                   size="sm"
+                  aria-label={showParticipants ? "Hide participants" : "Show participants"}
                   onClick={() => setShowParticipants(!showParticipants)}
                 >
                   {showParticipants ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -485,4 +486,4 @@ export default function TournamentDetail({}: TournamentDetailProps) {
       </div>
     </div>
   );
-} 
+}

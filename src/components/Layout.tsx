@@ -9,7 +9,7 @@ export function Layout({ children }: LayoutProps) {
   return (
     <div className="min-h-screen bg-white dark:bg-gray-900 flex flex-col">
       <TopHeader />
-      <main className="relative pt-16 flex-1">
+      <main id="main-content" className="relative flex-1">
         {children}
       </main>
       <Footer />

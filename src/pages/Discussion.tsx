@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useState, useEffect, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import discussionsService, { Discussion, DiscussionFilters } from '@/services/discussions';
+import discussionsService, { type Discussion, type DiscussionFilters } from '@/services/discussions';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 import { CreateDiscussionModal } from '@/components/CreateDiscussionModal';
@@ -87,7 +87,7 @@ export default function Discussion() {
       const params = {
         ...filters,
         game_type: selectedGameType === 'all' ? undefined : selectedGameType,
-        my_discussions_only: showMyDiscussionsOnly ? 'true' : undefined,
+        my_discussions_only: showMyDiscussionsOnly || undefined,
         date_from: dateFrom,
         date_to: dateTo,
         filter_by_interests: showAllSports ? 'false' : 'true', // Filter by interests unless "Show All Sports" is enabled

@@ -10,25 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { tournamentsService } from '@/services/tournaments';
 
-interface Tournament {
-  id: number;
-  name: string;
-  description: string;
-  game_type_id: number;
-  location: string;
-  address: string;
-  starts_at: string;
-  ends_at: string;
-  registration_deadline: string;
-  max_participants: number;
-  entry_fee: string;
-  prize_pool: string;
-  prize_description: string;
-  skill_level: string;
-  rules: string;
-  format: string;
-  status: string;
-}
+import type { Tournament } from '@/services/tournaments';
 
 interface EditTournamentModalProps {
   tournament: Tournament;
@@ -39,17 +21,17 @@ export function EditTournamentModal({ tournament }: EditTournamentModalProps) {
   const [formData, setFormData] = useState({
     name: tournament.name,
     description: tournament.description,
-    game_type_id: tournament.game_type_id.toString(),
+    game_type_id: tournament.sport.id.toString(),
     location: tournament.location,
     address: tournament.address,
-    starts_at: tournament.starts_at.split(' ')[0], // Extract date only
-    ends_at: tournament.ends_at.split(' ')[0],
-    registration_deadline: tournament.registration_deadline.split(' ')[0],
+    starts_at: tournament.starts_at.replace(' ', 'T').slice(0, 16), // Extract date only
+    ends_at: tournament.ends_at.replace(' ', 'T').slice(0, 16),
+    registration_deadline: tournament.registration_deadline.replace(' ', 'T').slice(0, 16),
     max_participants: tournament.max_participants,
     entry_fee: tournament.entry_fee,
     prize_pool: tournament.prize_pool,
     prize_description: tournament.prize_description,
-    skill_level: tournament.skill_level,
+    skill_level: String(tournament.skill_level),
     rules: tournament.rules || '',
     format: tournament.format || '',
   });
@@ -57,11 +39,11 @@ export function EditTournamentModal({ tournament }: EditTournamentModalProps) {
   const queryClient = useQueryClient();
 
   const updateTournamentMutation = useMutation({
-    mutationFn: (data: any) => tournamentService.updateTournament(tournament.id, data),
+    mutationFn: (data: any) => tournamentsService.updateTournament(tournament.id, data),
     onSuccess: () => {
       toast.success('Tournament updated successfully!');
       setOpen(false);
-      queryClient.invalidateQueries({ queryKey: ['tournament', tournament.id] });
+      queryClient.invalidateQueries({ queryKey: ['tournament', String(tournament.id)] });
       queryClient.invalidateQueries({ queryKey: ['tournaments'] });
     },
     onError: (error: any) => {
@@ -75,10 +57,10 @@ export function EditTournamentModal({ tournament }: EditTournamentModalProps) {
     const submitData = {
       ...formData,
       game_type_id: parseInt(formData.game_type_id),
-      max_participants: parseInt(formData.max_participants),
-      entry_fee: parseFloat(formData.entry_fee),
-      prize_pool: parseFloat(formData.prize_pool),
-      skill_level: parseInt(formData.skill_level),
+      max_participants: Number(formData.max_participants),
+      entry_fee: Number(formData.entry_fee),
+      prize_pool: Number(formData.prize_pool),
+      skill_level: Number(formData.skill_level),
     };
 
     updateTournamentMutation.mutate(submitData);
@@ -360,4 +342,4 @@ export function EditTournamentModal({ tournament }: EditTournamentModalProps) {
       </DialogContent>
     </Dialog>
   );
-} 
+}

@@ -220,8 +220,9 @@ export function GameEventCard({
             <p className="text-sm text-muted-foreground mb-2">Participants:</p>
             <div className="flex flex-wrap gap-1">
               {(event.participants ?? []).slice(0, 5).map((participant) => (
-                <Avatar key={participant.id} className="h-6 w-6">
+                <Avatar key={participant.id} aria-label={participant.name || 'Participant'} className="h-6 w-6">
                   <AvatarImage
+                    alt={participant.name || 'Participant'}
                     src={participant.avatar ?
                       (participant.avatar.startsWith('http') ?
                         participant.avatar :
@@ -245,4 +246,4 @@ export function GameEventCard({
       </CardContent>
     </Card>
   );
-} 
+}

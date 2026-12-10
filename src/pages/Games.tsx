@@ -265,7 +265,7 @@ export default function Games() {
               onValueChange={(value) => setSelectedSport(value)}
               disabled={isLoading}
             >
-              <SelectTrigger className="w-full sm:w-56">
+              <SelectTrigger aria-label="Sport" className="w-full sm:w-56">
                 <SelectValue placeholder="All Sports" />
               </SelectTrigger>
               <SelectContent>
@@ -307,7 +307,7 @@ export default function Games() {
               onValueChange={(value) => setSelectedSkillLevel(value)}
               disabled={isLoading}
             >
-              <SelectTrigger className="w-full sm:w-40">
+              <SelectTrigger aria-label="Skill level" className="w-full sm:w-40">
                 <SelectValue placeholder="All Levels" />
               </SelectTrigger>
               <SelectContent>
@@ -324,7 +324,7 @@ export default function Games() {
               onValueChange={(value) => setSelectedDateRange(value)}
               disabled={isLoading}
             >
-              <SelectTrigger className="w-full sm:w-40">
+              <SelectTrigger aria-label="Date range" className="w-full sm:w-40">
                 <SelectValue placeholder="All Dates" />
               </SelectTrigger>
               <SelectContent>
@@ -340,6 +340,7 @@ export default function Games() {
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
               <Input
                 placeholder="Search games..."
+                aria-label="Search games"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="pl-10 pr-8"
@@ -351,6 +352,7 @@ export default function Games() {
                   size="sm"
                   className="absolute right-1 top-1/2 transform -translate-y-1/2 h-6 w-6 p-0"
                   onClick={() => setSearchTerm('')}
+                  aria-label="Clear search"
                 >
                   <X className="h-3 w-3" />
                 </Button>
@@ -360,6 +362,7 @@ export default function Games() {
             <Button
               variant={showMyGamesOnly ? "default" : "outline"}
               onClick={() => setShowMyGamesOnly(!showMyGamesOnly)}
+              aria-pressed={showMyGamesOnly}
               disabled={isLoading}
               className="w-full sm:w-auto whitespace-nowrap"
             >
@@ -445,6 +448,7 @@ export default function Games() {
           
           {isLoading && currentPage === 1 ? (
             <div className="space-y-4">
+              <p role="status" className="sr-only">Loading games...</p>
               {[...Array(3)].map((_, i) => (
                 <Card key={i} className="border-border/50 bg-white">
                   <CardHeader className="pb-3">

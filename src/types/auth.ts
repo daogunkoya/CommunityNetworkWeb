@@ -35,6 +35,7 @@ export interface AuthUser {
   auth_provider_id?: string;
   profile_picture?: string;
   is_active?: boolean;
+  role?: string;
 }
 
 export interface AuthToken {
@@ -52,11 +53,7 @@ export interface AuthResponse {
 }
 
 export interface SocialAuthData {
-  provider: 'facebook' | 'google' | 'apple';
-  provider_id: string;
-  email: string;
-  first_name: string;
-  last_name: string;
-  profile_picture?: string;
-  access_token: string;
+  provider: 'google';
+  token: string;
+  userData: { id: string; email: string; name: string; picture?: string };
 }

@@ -201,7 +201,7 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100">
       {/* Animated Hero Section */}
-      <div className="relative h-96 overflow-hidden">
+      <div className="relative overflow-hidden py-10 md:py-14">
         <div className="absolute inset-0 bg-gradient-to-r from-blue-600/90 via-purple-600/90 to-pink-600/90 animate-gradient-x"></div>
         <div className="absolute inset-0 opacity-30 bg-white/10"></div>
         
@@ -213,7 +213,7 @@ export default function Home() {
                 <span className="text-sm font-medium">{timeString}</span>
               </div>
             </div>
-            <h1 className="text-5xl font-bold mb-4 text-white">
+            <h1 className="text-3xl sm:text-5xl font-bold mb-4 text-white">
               Welcome to {getAppName()}
             </h1>
             <p className="text-xl opacity-90 mb-8 max-w-2xl mx-auto">
@@ -242,12 +242,12 @@ export default function Home() {
       </div>
 
       {/* Quick Actions */}
-      <div className="px-6 -mt-8 relative z-10">
+      <div className="px-6 mt-6 relative z-10">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
           {quickActions.map((action, index) => (
-            <Card 
-              key={index} 
-              className="group hover:shadow-xl transition-all duration-300 hover:-translate-y-1 border-0 shadow-lg cursor-pointer bg-white"
+            <button type="button"
+              key={index}
+              className="rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600 group hover:shadow-xl transition-all duration-300 hover:-translate-y-1 border-0 shadow-lg cursor-pointer bg-white"
               onClick={() => handleActionClick(action.href)}
             >
               <CardContent className="p-6 text-center">
@@ -257,7 +257,7 @@ export default function Home() {
                 <h3 className="font-semibold text-gray-900 mb-1">{action.label}</h3>
                 <p className="text-xs text-gray-500">{action.description}</p>
               </CardContent>
-            </Card>
+            </button>
           ))}
         </div>
       </div>

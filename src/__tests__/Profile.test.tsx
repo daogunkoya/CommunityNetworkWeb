@@ -1,6 +1,10 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { vi } from 'vitest';
+import { MemoryRouter } from 'react-router-dom';
+import { useAuth } from '../hooks/useAuth';
+import { useToast } from '../hooks/use-toast';
+import { getStorageUrl } from '../utils/storage';
 import Profile from '../pages/Profile';
 import { profileService } from '../services/profile';
 
@@ -10,8 +14,8 @@ vi.mock('../hooks/useAuth');
 vi.mock('../hooks/use-toast');
 
 const mockProfileService = vi.mocked(profileService);
-const mockUseAuth = vi.mocked(require('../hooks/useAuth').useAuth);
-const mockUseToast = vi.mocked(require('../hooks/use-toast').useToast);
+const mockUseAuth = vi.mocked(useAuth);
+const mockUseToast = vi.mocked(useToast);
 
 const mockUser = {
   id: 1,
@@ -33,7 +37,7 @@ const mockProfile = {
 };
 
 const mockToast = {
-  toast: vi.fn(),
+  toast: vi.fn(), dismiss: vi.fn(), toasts: [],
 };
 
 const createQueryClient = () => new QueryClient({
@@ -47,7 +51,7 @@ const renderWithProviders = (component: React.ReactElement) => {
   const queryClient = createQueryClient();
   return render(
     <QueryClientProvider client={queryClient}>
-      {component}
+      <MemoryRouter>{component}</MemoryRouter>
     </QueryClientProvider>
   );
 };
@@ -60,7 +64,7 @@ describe('Profile Component', () => {
     mockUseAuth.mockReturnValue({
       user: mockUser,
       isLoggedIn: true,
-      signIn: vi.fn(),
+      signIn: vi.fn(), loading: false, setUser: vi.fn(), signUp: vi.fn(), signOut: vi.fn(),
     });
 
     // Mock toast hook
@@ -77,8 +81,8 @@ describe('Profile Component', () => {
     await waitFor(() => {
       expect(screen.getByText('John Doe')).toBeInTheDocument();
       expect(screen.getByText('test@example.com')).toBeInTheDocument();
-      expect(screen.getByText('Test City')).toBeInTheDocument();
-      expect(screen.getByText('1234567890')).toBeInTheDocument();
+      expect(screen.getByDisplayValue('Test City')).toBeInTheDocument();
+      expect(screen.getByDisplayValue('1234567890')).toBeInTheDocument();
     });
   });
 
@@ -86,7 +90,7 @@ describe('Profile Component', () => {
     mockUseAuth.mockReturnValue({
       user: null,
       isLoggedIn: false,
-      signIn: vi.fn(),
+      signIn: vi.fn(), loading: false, setUser: vi.fn(), signUp: vi.fn(), signOut: vi.fn(),
     });
 
     renderWithProviders(<Profile />);
@@ -109,8 +113,8 @@ describe('Profile Component', () => {
     renderWithProviders(<Profile />);
 
     await waitFor(() => {
-      expect(screen.getByText('Error')).toBeInTheDocument();
-      expect(screen.getByText('Failed to load profile. Please try again.')).toBeInTheDocument();
+      expect(mockToast.toast).toHaveBeenCalledWith(expect.objectContaining({title: 'Error'}));
+      expect(screen.getByText('Unable to load your profile. Please try again.')).toBeInTheDocument();
     });
   });
 
@@ -146,7 +150,7 @@ describe('Profile Component', () => {
 
     await waitFor(() => {
       expect(mockProfileService.updateProfile).toHaveBeenCalledWith({
-        location: 'Updated City',
+        location: 'Updated City', email: mockProfile.email, phone: mockProfile.phone,
       });
       expect(mockToast.toast).toHaveBeenCalledWith({
         title: 'Success',
@@ -204,7 +208,7 @@ describe('Profile Component', () => {
 
     await waitFor(() => {
       const avatar = screen.getByAltText('John Doe');
-      expect(avatar).toHaveAttribute('src', 'http://localhost:8001/storage/profile-pictures/test.jpg');
+      expect(avatar).toHaveAttribute('src', getStorageUrl('profile-pictures/test.jpg'));
     });
   });
 
@@ -250,4 +254,4 @@ describe('Profile Component', () => {
       );
     });
   });
-}); 
+});

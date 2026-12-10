@@ -1,4 +1,8 @@
 import { api } from './api';
+import type { AuthUser } from '@/types/auth';
+
+export interface Profile extends AuthUser { location?: string; phone?: string; bio?: string; full_name?: string; }
+export type UpdateProfileData = ProfileData;
 
 export interface ProfileData {
   first_name?: string;
@@ -28,7 +32,7 @@ export interface ProfileResponse {
 }
 
 export const profileService = {
-  async getProfile(): Promise<any> {
+  async getProfile(): Promise<Profile> {
     try {
       const response = await api.get('/profile');
       
@@ -55,7 +59,7 @@ export const profileService = {
     }
   },
 
-  async updateProfile(data: ProfileData): Promise<ProfileResponse> {
+  async updateProfile(data: ProfileData): Promise<Profile> {
     try {
       const formData = new FormData();
       
@@ -81,9 +85,9 @@ export const profileService = {
         },
       });
 
-      return response.data;
+      return response.data.data;
     } catch (error: any) {
-      throw new Error('Failed to update profile');
+      throw new Error(error.response?.data?.message || 'Failed to update profile');
     }
   },
 
@@ -131,4 +135,4 @@ export const profileService = {
       throw new Error('Failed to update interests');
     }
   }
-}; 
+};

@@ -1,0 +1,19 @@
+version: 1
+application:
+  name: MatchGrinder Web
+  architecture: existing React SPA with Laravel API
+features:
+  production-review-remediation:
+    status: verification
+    scope: user-authorized fixes from December 9 application review
+    verification:
+      typecheck: passed
+      unit: passed_42_frontend
+      integration: passed_59_backend_150_assertions
+      browser: partial_local_login_mobile_dashboard_tournament_and_live_registration
+      production: deployed_smoke_passed
+      lint: failed_existing_193_errors_19_warnings
+    notes:
+      - Preserve working Google authentication.
+      - No database reset or unrelated mobile changes.
+      - Full app completion is not claimed; see RISKS.md for remaining verification and maintenance.

@@ -1,6 +1,11 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { vi } from 'vitest';
+import { MemoryRouter } from 'react-router-dom';
+import { useAuth } from '../hooks/useAuth';
+import { useToast } from '../hooks/use-toast';
+import { gameService } from '../services/games';
+vi.mock('../services/games', async importOriginal => { const actual = await importOriginal<typeof import('../services/games')>(); return { ...actual, gameService: { ...actual.gameService, getAvailableGameTypes: vi.fn().mockResolvedValue({ success: true, data: [{ id: 1, name: 'Football', color: '', icon_path: '' }, { id: 2, name: 'Basketball', color: '', icon_path: '' }, { id: 3, name: 'Tennis', color: '', icon_path: '' }] }) } }; });
 import Games from '../pages/Games';
 import { useGames } from '../hooks/useGames';
 
@@ -10,8 +15,8 @@ vi.mock('../hooks/useAuth');
 vi.mock('../hooks/use-toast');
 
 const mockUseGames = vi.mocked(useGames);
-const mockUseAuth = vi.mocked(require('../hooks/useAuth').useAuth);
-const mockUseToast = vi.mocked(require('../hooks/use-toast').useToast);
+const mockUseAuth = vi.mocked(useAuth);
+const mockUseToast = vi.mocked(useToast);
 
 const mockUser = {
   id: 1,
@@ -33,6 +38,7 @@ const mockEvents = [
     current_participants: 5,
     max_participants: 10,
     notes: 'Fun game for everyone',
+    waiting_list_enabled: false, is_full: false, created_at: '2026-12-01', updated_at: '2026-12-01',
     venue_booked: true,
     organiser: {
       id: 1,
@@ -41,6 +47,7 @@ const mockEvents = [
     },
     participants: [],
     user_participation: {
+      is_waiting: false,
       can_join: true,
       is_participating: false,
     },
@@ -57,6 +64,7 @@ const mockEvents = [
     current_participants: 8,
     max_participants: 12,
     notes: 'Competitive game',
+    waiting_list_enabled: false, is_full: false, created_at: '2026-12-01', updated_at: '2026-12-01',
     venue_booked: false,
     organiser: {
       id: 2,
@@ -64,10 +72,11 @@ const mockEvents = [
       avatar: 'profile-pictures/jane.jpg',
     },
     participants: [
-      { id: 1, name: 'John Doe', avatar: null },
-      { id: 2, name: 'Jane Smith', avatar: 'profile-pictures/jane.jpg' },
+      { id: 1, name: 'John Doe', avatar: null, is_waiting: false },
+      { id: 2, name: 'Jane Smith', avatar: 'profile-pictures/jane.jpg', is_waiting: false },
     ],
     user_participation: {
+      is_waiting: false,
       can_join: true,
       is_participating: false,
     },
@@ -96,10 +105,12 @@ const mockUseGamesReturn = {
   leaveEvent: vi.fn(),
   isJoining: false,
   isLeaving: false,
+  isLoadingEvents: false, isLoadingSportStats: false, eventsError: null, sportStatsError: null,
+  createEvent: vi.fn(), updateEvent: vi.fn(), deleteEvent: vi.fn(), isCreating: false, isUpdating: false, isDeleting: false, refetchEvents: vi.fn(),
 };
 
 const mockToast = {
-  toast: vi.fn(),
+  toast: vi.fn(), dismiss: vi.fn(), toasts: [],
 };
 
 const createQueryClient = () => new QueryClient({
@@ -113,7 +124,7 @@ const renderWithProviders = (component: React.ReactElement) => {
   const queryClient = createQueryClient();
   return render(
     <QueryClientProvider client={queryClient}>
-      {component}
+      <MemoryRouter>{component}</MemoryRouter>
     </QueryClientProvider>
   );
 };
@@ -126,7 +137,7 @@ describe('Games Component', () => {
     mockUseAuth.mockReturnValue({
       user: mockUser,
       isLoggedIn: true,
-      signIn: vi.fn(),
+      signIn: vi.fn(), loading: false, setUser: vi.fn(), signUp: vi.fn(), signOut: vi.fn(),
     });
 
     // Mock toast hook
@@ -151,7 +162,7 @@ describe('Games Component', () => {
     mockUseAuth.mockReturnValue({
       user: null,
       isLoggedIn: false,
-      signIn: vi.fn(),
+      signIn: vi.fn(), loading: false, setUser: vi.fn(), signUp: vi.fn(), signOut: vi.fn(),
     });
 
     renderWithProviders(<Games />);
@@ -174,13 +185,11 @@ describe('Games Component', () => {
   it('displays sport categories correctly', async () => {
     renderWithProviders(<Games />);
 
-    await waitFor(() => {
-      expect(screen.getByText('Football')).toBeInTheDocument();
-      expect(screen.getByText('Basketball')).toBeInTheDocument();
-      expect(screen.getByText('Tennis')).toBeInTheDocument();
-      expect(screen.getByText('5')).toBeInTheDocument(); // Football count
-      expect(screen.getByText('3')).toBeInTheDocument(); // Basketball count
-    });
+    await waitFor(() => expect(gameService.getAvailableGameTypes).toHaveBeenCalled());
+    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Sport' }), { key: 'ArrowDown' });
+    expect(await screen.findByRole('option', { name: /Football/ })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /Basketball/ })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /Tennis/ })).toBeInTheDocument();
   });
 
   it('filters games by sport when sport category is clicked', async () => {
@@ -190,73 +199,68 @@ describe('Games Component', () => {
       expect(screen.getByText('Football')).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByText('Football'));
+    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Sport' }), { key: 'ArrowDown' });
+    fireEvent.click(await screen.findByRole('option', { name: /Football/ }));
 
     // The useGames hook should be called with the sport filter
     expect(mockUseGames).toHaveBeenCalledWith(
       expect.objectContaining({
         sport: 'Football',
-      })
+      }), expect.any(Boolean)
     );
   });
 
   it('filters games by search term', async () => {
     renderWithProviders(<Games />);
 
-    const searchInput = screen.getByPlaceholderText('Search by location...');
+    const searchInput = screen.getByPlaceholderText('Search games...');
     fireEvent.change(searchInput, { target: { value: 'Central Park' } });
 
     // The useGames hook should be called with the location filter
     expect(mockUseGames).toHaveBeenCalledWith(
       expect.objectContaining({
         location: 'Central Park',
-      })
+      }), expect.any(Boolean)
     );
   });
 
   it('filters games by skill level', async () => {
     renderWithProviders(<Games />);
 
-    const skillSelect = screen.getByDisplayValue('All Skill Levels');
-    fireEvent.click(skillSelect);
-
-    const beginnerOption = screen.getByText('Beginner');
-    fireEvent.click(beginnerOption);
+    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Skill level' }), { key: 'ArrowDown' });
+    fireEvent.click(await screen.findByRole('option', { name: 'Beginner' }));
 
     expect(mockUseGames).toHaveBeenCalledWith(
       expect.objectContaining({
         skill_level: 1,
-      })
+      }), expect.any(Boolean)
     );
   });
 
   it('filters games by date range', async () => {
     renderWithProviders(<Games />);
 
-    const dateSelect = screen.getByDisplayValue('All Dates');
-    fireEvent.click(dateSelect);
-
-    const todayOption = screen.getByText('Today');
-    fireEvent.click(todayOption);
+    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Date range' }), { key: 'ArrowDown' });
+    fireEvent.click(await screen.findByRole('option', { name: 'Today' }));
 
     expect(mockUseGames).toHaveBeenCalledWith(
       expect.objectContaining({
         date_from: expect.any(String),
         date_to: expect.any(String),
-      })
+      }), expect.any(Boolean)
     );
   });
 
   it('toggles my games only filter', async () => {
     renderWithProviders(<Games />);
 
-    const myGamesToggle = screen.getByRole('checkbox');
+    const myGamesToggle = screen.getByRole('button', { name: 'My Games Only' });
     fireEvent.click(myGamesToggle);
 
     expect(mockUseGames).toHaveBeenCalledWith(
       expect.objectContaining({
         my_games_only: true,
-      })
+      }), expect.any(Boolean)
     );
   });
 
@@ -270,7 +274,7 @@ describe('Games Component', () => {
     renderWithProviders(<Games />);
 
     await waitFor(() => {
-      expect(screen.getByText('Join')).toBeInTheDocument();
+      expect(screen.getAllByText('Join')[0]).toBeInTheDocument();
     });
 
     const joinButtons = screen.getAllByText('Join');
@@ -284,7 +288,8 @@ describe('Games Component', () => {
     const eventsWithParticipation = mockEvents.map(event => ({
       ...event,
       user_participation: {
-        can_join: false,
+        is_waiting: false,
+      can_join: false,
         is_participating: true,
       },
     }));
@@ -298,7 +303,7 @@ describe('Games Component', () => {
     renderWithProviders(<Games />);
 
     await waitFor(() => {
-      expect(screen.getByText('Leave')).toBeInTheDocument();
+      expect(screen.getAllByText('Leave')[0]).toBeInTheDocument();
     });
 
     const leaveButtons = screen.getAllByText('Leave');
@@ -316,7 +321,7 @@ describe('Games Component', () => {
     renderWithProviders(<Games />);
 
     await waitFor(() => {
-      expect(screen.getByText('Joining...')).toBeInTheDocument();
+      expect(screen.getAllByText('Joining...')[0]).toBeInTheDocument();
     });
   });
 
@@ -324,7 +329,8 @@ describe('Games Component', () => {
     const eventsWithParticipation = mockEvents.map(event => ({
       ...event,
       user_participation: {
-        can_join: false,
+        is_waiting: false,
+      can_join: false,
         is_participating: true,
       },
     }));
@@ -338,7 +344,7 @@ describe('Games Component', () => {
     renderWithProviders(<Games />);
 
     await waitFor(() => {
-      expect(screen.getByText('Leaving...')).toBeInTheDocument();
+      expect(screen.getAllByText('Leaving...')[0]).toBeInTheDocument();
     });
   });
 
@@ -349,7 +355,8 @@ describe('Games Component', () => {
       expect(screen.getByText('Football Match')).toBeInTheDocument();
       expect(screen.getByText('Central Park')).toBeInTheDocument();
       expect(screen.getByText('Tomorrow')).toBeInTheDocument();
-      expect(screen.getByText('5/10')).toBeInTheDocument();
+      expect(screen.getByText('5')).toBeInTheDocument();
+      expect(screen.getByText('/ 10')).toBeInTheDocument();
       expect(screen.getByText('Beginner')).toBeInTheDocument();
       expect(screen.getByText('Venue Booked')).toBeInTheDocument();
     });
@@ -360,7 +367,8 @@ describe('Games Component', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Participants:')).toBeInTheDocument();
-      expect(screen.getByText('+1 more')).toBeInTheDocument();
+      expect(screen.getByLabelText('John Doe')).toBeInTheDocument();
+      expect(screen.getByLabelText('Jane Smith')).toBeInTheDocument();
     });
   });
 
@@ -385,13 +393,13 @@ describe('Games Component', () => {
       expect(screen.getByText('3')).toBeInTheDocument();
     });
 
-    const nextPageButton = screen.getByText('Next');
+    const nextPageButton = screen.getByRole('button', { name: 'Next page' });
     fireEvent.click(nextPageButton);
 
     expect(mockUseGames).toHaveBeenCalledWith(
       expect.objectContaining({
         page: 2,
-      })
+      }), expect.any(Boolean)
     );
   });
-}); 
+});

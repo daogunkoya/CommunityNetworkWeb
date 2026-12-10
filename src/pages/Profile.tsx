@@ -189,6 +189,7 @@ export default function Profile() {
   if (isLoading) {
     return (
       <div className="min-h-screen bg-white p-4">
+        <p role="status" className="sr-only">Loading profile...</p>
         <div className="max-w-2xl mx-auto space-y-6">
           <Skeleton className="h-8 w-48" />
           <Card>
@@ -429,4 +430,4 @@ export default function Profile() {
       </div>
     </div>
   );
-} 
+}

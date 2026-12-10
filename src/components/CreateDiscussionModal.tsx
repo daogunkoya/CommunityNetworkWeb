@@ -13,7 +13,7 @@ interface GameType {
   id: number;
   name: string;
   color: string;
-  icon_path: string;
+  icon_path?: string;
 }
 
 interface CreateDiscussionModalProps {
@@ -213,4 +213,4 @@ export function CreateDiscussionModal({ isOpen, onClose, onSuccess, gameEventId 
       </DialogContent>
     </Dialog>
   );
-} 
+}
