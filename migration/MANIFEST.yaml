@@ -3,6 +3,17 @@ application:
   name: MatchGrinder Web
   architecture: existing React SPA with Laravel API
 features:
+  request-log-privacy:
+    status: completed
+    scope: exclude request bodies and query values from global request logger
+    verification:
+      regression: passed_4_cases_32_assertions
+      php_syntax: passed
+      production_canary: passed_metadata_only
+      full_backend_suite: failed_7_of_124_existing_contract_and_facilities_cases
+    notes:
+      - API commit d13d7e4 deployed; historical logs were not deleted.
+      - See QA_REVIEW_2026-12-16.md for open app-wide findings.
   production-review-remediation:
     status: verification
     scope: user-authorized fixes from December 9 application review

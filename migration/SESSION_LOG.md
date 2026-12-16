@@ -1,5 +1,19 @@
 # Session 2026-12-09 — Production review remediation
 
+## Session 2026-12-16 — Request-log privacy and deeper QA review
+
+Initial status: ready. Scope: one high-risk privacy correction plus read-only app-wide review; not a redesign of authentication or blocking semantics.
+
+Evidence: global LogRequestMiddleware logs raw query and payload, excluding only top-level passwords. Nested credentials, OAuth tokens, verification query tokens and private message text are retained in the request log.
+
+Acceptance: WHEN any request is logged, THE APPLICATION records only method, path (without query), IP and user ID; AND passes the original request and response unchanged. No body/query/header values are logged by this middleware.
+
+Plan: add four regression cases (nested credentials, verification query, contact, messages); demonstrate failure; replace request body logging with an allowlist of operational metadata; run targeted and broader suites; deploy only this middleware with a backup. No schema, frontend bundle or Google authentication changes. Historical log retention/credential response requires separate review; do not delete logs.
+
+Verification: four regression cases failed before the fix, then passed with 32 assertions; PHP syntax passes. Production /api/test with synthetic query canary returns 200, and only method/path/ip/user_id appear in its log context. API d13d7e4 pushed and deployed. Rollback file: /home/ubuntu/matchgrinder-backups/20261216-privacy/LogRequestMiddleware.php. Nginx/PHP-FPM active. No frontend build changed; browser rendering/typecheck not applicable to middleware-only change.
+
+Broader test run: 124 tests/429 assertions, seven failures (registration fixtures/validation/facilities and report-column mismatch); 112 PHP 8.5 deprecation results and five clean passes. No tests removed or suppressed. Full suite is not green. Review findings saved in QA_REVIEW_2026-12-16.md. Slice status: completed; overall app status remains partial. Next: historical logging exposure response and auth-policy consistency. Two API files and three repository documentation files changed.
+
 Initial status: ready; prior review found unsafe disabled-provider authentication, sensitive logs, inconsistent session keys, broken tournament actions, simulated contact/notifications, missing account recovery, and UI defects.
 
 Objective: resolve reviewed defects across existing React/Laravel architecture, verify and deploy reversible releases. User explicitly authorized multiple feature fixes and production deployment.
