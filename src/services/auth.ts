@@ -41,7 +41,8 @@ export interface RegisterResponse {
       accessToken: string;
       tokenType: string;
       expiresIn: number;
-    };
+    } | null;
+    requires_verification?: boolean;
   };
   requires_verification?: boolean;
 }
@@ -114,28 +115,25 @@ export const authService = {
   },
 
   /**
-   * current: this device only (POST /logout/current).
-   * others: every session except this one (POST /logout/others).
+   * current: this device only. POST /logout revokes only the access token on this request.
+   * others: every session except this one (POST /logout/others). The API is adding that route.
    * all: every session, including this one (POST /logout/all).
-   * The legacy POST /logout deletes every token, so this client does not call it.
+   * Local credentials are cleared only after the server accepts a current or all-device logout,
+   * so a failed call does not leave a still-valid token while this browser looks signed out.
    */
   async logout(scope: LogoutScope = 'current'): Promise<void> {
-    const path = scope === 'all' ? '/logout/all' : scope === 'others' ? '/logout/others' : '/logout/current';
+    const path = scope === 'all' ? '/logout/all' : scope === 'others' ? '/logout/others' : '/logout';
     try {
       await api.post(path, { scope });
-    } finally {
-      if (scope !== 'others') this.clearStoredAuth();
+    } catch {
+      throw new Error(scope === 'others'
+        ? 'Other sessions were not ended'
+        : 'This device is still signed in because the server did not revoke the session.');
     }
+    if (scope !== 'others') this.clearStoredAuth();
   },
 
-  async refreshToken(): Promise<{ token: string }> {
-    try {
-      const response = await api.post('/auth/refresh');
-      return response.data;
-    } catch (error: any) {
-      throw new Error('Token refresh failed');
-    }
-  },
+  // Personal access tokens are not refreshed. POST /auth/refresh is not implemented.
 
   // Helper methods for authentication
   getStoredUser(): AuthUser | null {

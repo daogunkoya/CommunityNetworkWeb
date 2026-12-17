@@ -29,7 +29,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { useAuth } from '@/hooks/useAuth';
-import { tournamentsService, canRegisterTournament, canCancelTournament, canDeleteTournament } from '@/services/tournaments';
+import { tournamentsService, canRegisterTournament, canCancelTournament, canDeleteTournament, organiserCanEdit } from '@/services/tournaments';
+import { publicName } from '@/lib/publicName';
 import { EditTournamentModal } from '@/components/EditTournamentModal';
 
 interface TournamentDetailProps {}
@@ -165,9 +166,9 @@ export default function TournamentDetail({}: TournamentDetailProps) {
     );
   }
 
-  const isOrganiser = user?.id === tournament.organiser.id;
+  const isOrganiser = Number(user?.id) === Number(tournament.organiser.id);
   const isAdmin = user?.role === 'admin';
-  const canEdit = isOrganiser && !['cancelled', 'completed', 'rejected'].includes(tournament.status);
+  const canEdit = organiserCanEdit(tournament, user?.id);
   const canCancel = canCancelTournament(tournament, user?.id);
   const canDelete = canDeleteTournament(tournament, user?.id);
   const canApprove = isAdmin && tournament.status === 'pending_approval';
@@ -213,10 +214,13 @@ export default function TournamentDetail({}: TournamentDetailProps) {
           <div className="flex items-center gap-2">
             {getStatusIcon(tournament.status)}
             <Badge variant={tournament.status === 'approved' ? 'default' : 'secondary'}>
-              {tournament.status.replace('_', ' ')}
+              {tournament.status.replace(/_/g, ' ')}
             </Badge>
           </div>
         </div>
+        {tournament.status === 'cancelled' && tournament.cancellation_reason && (
+          <p className="mt-3 text-sm text-red-700">Cancelled: {tournament.cancellation_reason}</p>
+        )}
       </div>
 
       {/* Admin Actions */}
@@ -442,7 +446,7 @@ export default function TournamentDetail({}: TournamentDetailProps) {
                   {tournament.organiser.avatar ? (
                     <img 
                       src={tournament.organiser.avatar} 
-                      alt={tournament.organiser.name}
+                      alt={publicName(tournament.organiser)}
                       className="w-10 h-10 rounded-full object-cover"
                     />
                   ) : (
@@ -450,7 +454,7 @@ export default function TournamentDetail({}: TournamentDetailProps) {
                   )}
                 </div>
                 <div>
-                  <p className="font-medium">{tournament.organiser.name}</p>
+                  <p className="font-medium">{publicName(tournament.organiser)}</p>
                   <p className="text-sm text-gray-600">Tournament Organiser</p>
                 </div>
               </div>
@@ -468,6 +472,9 @@ export default function TournamentDetail({}: TournamentDetailProps) {
               </CardHeader>
               <CardContent className="space-y-3">
                 {canEdit && <EditTournamentModal tournament={tournament} />}
+                {isOrganiser && !canEdit && (
+                  <p className="text-sm text-muted-foreground">This tournament is {tournament.status.replace(/_/g, ' ')} and can no longer be edited.</p>
+                )}
                 {canCancel && (
                   <Button variant="outline" className="w-full" onClick={() => setCancelOpen(true)}>
                     Cancel tournament

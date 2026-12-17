@@ -47,8 +47,17 @@ function rememberRotatedToken(payload: any) {
   }
 }
 
-function submittedFieldsMatch(profile: Profile, data: ProfileData): boolean {
-  return (['email', 'location', 'phone'] as const).every(field => data[field] === undefined || profile?.[field] === data[field]);
+function sameSubmittedValue(saved: unknown, submitted: unknown) {
+  if (saved === submitted) return true;
+  const empty = (value: unknown) => value == null || value === '';
+  return empty(saved) && empty(submitted);
+}
+
+function submittedFieldsSaved(profile: Profile, data: ProfileData): boolean {
+  return (Object.keys(data) as Array<keyof ProfileData>).every(field => {
+    if (field === 'profile_picture' || data[field] === undefined) return true;
+    return sameSubmittedValue(profile?.[field as keyof Profile], data[field]);
+  });
 }
 
 function postProfile(data: ProfileData) {
@@ -94,40 +103,38 @@ export const profileService = {
   },
 
   async updateProfile(data: ProfileData): Promise<Profile> {
-    const send = () => postProfile(data);
-    try {
-      const response = await send();
+    const picture = data.profile_picture instanceof File;
+    const accept = (response: { status: number; data: any }) => {
+      if (response.status < 200 || response.status >= 300) throw new Error('Failed to update profile');
       rememberRotatedToken(response.data);
-      return profileFrom(response.data);
+      const profile = profileFrom(response.data);
+      if (!picture && !submittedFieldsSaved(profile, data)) {
+        throw new Error('Profile save was not confirmed');
+      }
+      return profile;
+    };
+    try {
+      return accept(await postProfile(data));
     } catch (error: any) {
-      if (error?.response?.status !== 401) {
-        throw new Error(error.response?.data?.message || 'Failed to update profile');
+      if (picture || error?.response?.status !== 401) {
+        throw new Error(error.response?.data?.message || error.message || 'Failed to update profile');
       }
       try {
-        const retry = await send();
-        rememberRotatedToken(retry.data);
-        return profileFrom(retry.data);
+        return accept(await postProfile(data));
       } catch (retryError: any) {
-        try {
-          const probe = await api.get('/profile', { skipAuthReset: true });
-          const profile = profileFrom(probe.data);
-          if (submittedFieldsMatch(profile, data)) return profile;
-        } catch {
-          // The follow-up read failed too; surface the save error below.
-        }
-        throw new Error(retryError.response?.data?.message || 'Failed to update profile');
+        throw new Error(retryError.response?.data?.message || retryError.message || 'Failed to update profile');
       }
     }
   },
 
   async changePassword(data: {
     current_password: string;
-    new_password: string;
-    new_password_confirmation: string;
-    revoke_other_sessions?: boolean;
+    password: string;
+    password_confirmation: string;
+    logout_other_sessions: boolean;
   }): Promise<{ success: boolean; message: string }> {
     try {
-      const response = await api.post('/profile/change-password', data);
+      const response = await api.post('/profile/password', data);
       return response.data;
     } catch (error: any) {
       throw new Error(error.response?.data?.message || 'Failed to change password');
@@ -137,12 +144,14 @@ export const profileService = {
   async deleteAccount(): Promise<{ success: boolean; message: string }> {
     try {
       const response = await api.delete('/profile');
+      authService.clearStoredAuth();
       try {
         await api.post('/logout/all', { scope: 'all' });
       } catch {
-        // DELETE /profile must revoke every session even when this call fails.
+        // The API revokes every session when the account is deleted. A follow-up
+        // logout can 401 because that token is already gone. Local credentials are
+        // already cleared, so this client does not keep using them.
       }
-      authService.clearStoredAuth();
       return response.data;
     } catch (error: any) {
       throw new Error(error.response?.data?.message || 'Failed to delete account');

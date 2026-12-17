@@ -8,6 +8,11 @@ export interface GameEvent {
   address?: string;
   city?: string;
   borough?: string;
+  state?: string;
+  postal_code?: string;
+  country?: string;
+  latitude?: number | null;
+  longitude?: number | null;
   community?: {
     id: number;
     name: string;
@@ -30,6 +35,7 @@ export interface GameEvent {
   organiser: {
     id: number;
     name: string;
+    display_name?: string;
     avatar?: string;
   };
   participants?: Array<{
@@ -48,6 +54,7 @@ export interface GameEvent {
 }
 
 export interface CreateGameEventData {
+  title?: string;
   game_type_id: number;
   location: string;
   address?: string;

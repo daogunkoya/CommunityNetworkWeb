@@ -4,9 +4,11 @@ import { MemoryRouter } from 'react-router-dom';
 import { AxiosError } from 'axios';
 import { api } from '@/services/api';
 import { accessTokenFrom, authService } from '@/services/auth';
-import { canRegisterTournament, canCancelTournament, canDeleteTournament, tournamentsService, type Tournament } from '@/services/tournaments';
+import { canRegisterTournament, canCancelTournament, canDeleteTournament, organiserCanEdit, tournamentsService, type Tournament } from '@/services/tournaments';
 import { isGameOrganiser } from '@/services/games';
 import messagesService from '@/services/messages';
+import { profileService } from '@/services/profile';
+import { registrationService, registrationStartsSession } from '@/services/registration';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -124,7 +126,7 @@ it('normal logout revokes only the current session', async () => {
   const post = vi.spyOn(api, 'post').mockResolvedValue({ data: { success: true } });
   localStorage.setItem('auth_token', 'current');
   await authService.logout('current');
-  expect(post).toHaveBeenCalledWith('/logout/current', { scope: 'current' });
+  expect(post).toHaveBeenCalledWith('/logout', { scope: 'current' });
   expect(localStorage.getItem('auth_token')).toBeNull();
 });
 
@@ -144,6 +146,19 @@ it('signing out of all devices revokes every session', async () => {
   expect(localStorage.getItem('auth_token')).toBeNull();
 });
 
+it('a failed logout keeps the current token so the server session is not left valid in secret', async () => {
+  vi.spyOn(api, 'post').mockRejectedValue(new Error('offline'));
+  localStorage.setItem('auth_token', 'current');
+  await expect(authService.logout('current')).rejects.toThrow(/still signed in/);
+  expect(localStorage.getItem('auth_token')).toBe('current');
+});
+it('a failed request to end other sessions leaves this session in place', async () => {
+  vi.spyOn(api, 'post').mockRejectedValue(new Error('missing'));
+  localStorage.setItem('auth_token', 'current');
+  await expect(authService.logout('others')).rejects.toThrow(/not ended/);
+  expect(localStorage.getItem('auth_token')).toBe('current');
+});
+
 it('compares a game organiser with the signed-in user', () => {
   expect(isGameOrganiser({ organiser: { id: 4 } }, 4)).toBe(true);
   expect(isGameOrganiser({ organiser: { id: '4' } }, 4)).toBe(true);
@@ -158,12 +173,46 @@ it('offers tournament delete only with no other players and cancel once it is sh
   expect(canCancelTournament(shared, 1)).toBe(true);
   expect(canDeleteTournament({ ...tournament, status: 'draft', current_participants: 2 }, 1)).toBe(false);
   expect(canDeleteTournament({ ...tournament, status: 'open', participants: [{ id: 1, name: 'QA', is_waiting: false }] }, 1)).toBe(true);
+  expect(canDeleteTournament({ ...tournament, status: 'draft', participants: [], current_participants: 3 }, 1)).toBe(false);
+  expect(canDeleteTournament({ ...tournament, status: 'open', participants: [{ id: 1, name: 'QA', is_waiting: false }], current_participants: 1, other_participants_count: 0 }, 1)).toBe(true);
+  expect(canDeleteTournament({ ...tournament, status: 'open', other_participants_count: 2, participants: [] }, 1)).toBe(false);
+  expect(organiserCanEdit({ ...tournament, status: 'open', user_participation: { is_registered: false, can_register: false, can_edit: true } }, 9)).toBe(true);
+  expect(organiserCanEdit({ ...tournament, status: 'cancelled' }, 1)).toBe(false);
+  expect(canDeleteTournament({ ...tournament, status: 'draft', organiser: { id: '1' as unknown as number, name: 'QA' } }, 1)).toBe(true);
 });
 
 it('cancel sends the optional reason and does not delete the record', async () => {
   const post = vi.spyOn(api, 'post').mockResolvedValue({ data: { success: true, message: 'Tournament cancelled' } });
   await tournamentsService.cancelTournament(21, 'Weather');
   expect(post).toHaveBeenCalledWith('/tournaments/21/cancel', { reason: 'Weather' });
+});
+
+it('does not treat a later profile read as a successful save', async () => {
+  const original = api.defaults.adapter;
+  api.defaults.adapter = async config => {
+    if ((config.method || 'get').toLowerCase() === 'get') {
+      return { data: { data: { email: 'a@b.c', location: 'Old', phone: '1', first_name: 'Old' } }, status: 200, statusText: 'OK', headers: {}, config };
+    }
+    throw new AxiosError('Unauthenticated.', 'ERR_BAD_REQUEST', config, undefined, { status: 401, statusText: 'Unauthorized', headers: {}, config, data: { message: 'Unauthenticated.' } });
+  };
+  try {
+    await expect(profileService.updateProfile({ email: 'a@b.c', location: 'Old', phone: '1', first_name: 'New' })).rejects.toThrow();
+  } finally {
+    api.defaults.adapter = original;
+  }
+});
+it('does not start a session when email registration has no token', async () => {
+  expect(registrationStartsSession({ token: null, requires_verification: true })).toBe(false);
+  expect(registrationStartsSession({ token: 'session', requires_verification: false })).toBe(true);
+  vi.spyOn(api, 'post').mockResolvedValue({ data: { success: true, message: 'Check your email', data: { user: { id: 9 }, token: null, requires_verification: true } }, status: 201 });
+  const result = await registrationService.register({
+    first_name: 'QA', last_name: 'User', email: 'qa@example.com', password: 'secret-pass', password_confirmation: 'secret-pass',
+    date_of_birth: '1990-01-01', gender: 'prefer-not-to-say', location: 'London', radius: 10,
+    selectedSports: [1], skillLevels: { '1': 'beginner' }, mainGoal: 'fun', authProvider: 'email',
+  });
+  expect(result.requires_verification).toBe(true);
+  expect(result.token).toBeNull();
+  expect(registrationStartsSession(result)).toBe(false);
 });
 
 it('does not invent a sent message or sample conversations when messaging fails', async () => {
@@ -175,8 +224,11 @@ it('does not invent a sent message or sample conversations when messaging fails'
 
 it('fails the bundle check when a test login is present', () => {
   const dir = mkdtempSync(join(tmpdir(), 'bundle-'));
-  writeFileSync(join(dir, 'app.js'), "button 'Login with Test Account'");
+  writeFileSync(join(dir, 'app.js'), 'button "Login with Test Account"');
   expect(() => execFileSync(process.execPath, ['scripts/check-bundle-credentials.mjs', dir], { encoding: 'utf8' })).toThrow();
+  const minified = mkdtempSync(join(tmpdir(), 'bundle-min-'));
+  writeFileSync(join(minified, 'app.js'), 'signIn("john"+"@"+"example.com","pw")');
+  expect(() => execFileSync(process.execPath, ['scripts/check-bundle-credentials.mjs', minified], { encoding: 'utf8' })).toThrow();
   const clean = mkdtempSync(join(tmpdir(), 'bundle-ok-'));
   writeFileSync(join(clean, 'app.js'), 'Forgot your password?');
   expect(execFileSync(process.execPath, ['scripts/check-bundle-credentials.mjs', clean], { encoding: 'utf8' })).toContain('passed');

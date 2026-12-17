@@ -65,7 +65,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         last_name: userData.last_name,
         email,
         password,
-        password_confirmation: password,
+        password_confirmation: userData.password_confirmation ?? userData.passwordConfirmation ?? '',
         location: userData.location,
         gender: userData.gender,
         date_of_birth: userData.date_of_birth,
@@ -82,10 +82,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         throw new Error(response.message || 'Registration failed - invalid response structure');
       }
 
-      // Only set user if no verification is required (user is immediately logged in)
-      if (!response.requires_verification) {
+      const requiresVerification = Boolean(response.requires_verification || response.data?.requires_verification || !response.data?.token);
+      if (!requiresVerification) {
         authService.setStoredUser(response.data.user);
-        // Handle both string and object token formats
         authService.setStoredToken(accessTokenFrom(response.data.token));
         setUser(response.data.user);
       }
@@ -126,8 +125,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(null);
       return { error: null };
     } catch (error: any) {
-      queryClient.clear();
-      setUser(null);
       return { error };
     }
   };

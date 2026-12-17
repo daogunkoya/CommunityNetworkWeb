@@ -65,11 +65,18 @@ export function CreateGameEventModal({ open, onOpenChange, onGameCreated, event 
     if (event) {
       setFormData({
         ...emptyForm(),
+        title: event.title || '',
         game_type_id: event.game_type_id || 0,
-        skill_level: event.skill_level || 1,
+        skill_level: event.skill_level > 3 ? 3 : (event.skill_level || 1),
         location: event.location || '',
         address: event.address || '',
         city: event.city || '',
+        state: event.state || '',
+        postal_code: event.postal_code || '',
+        country: event.country || '',
+        latitude: event.latitude ?? null,
+        longitude: event.longitude ?? null,
+        community_name: event.community?.name || '',
         borough: event.borough || '',
         starts_at: toDateTimeLocal(event.starts_at),
         venue_booked: !!event.venue_booked,
@@ -170,6 +177,17 @@ export function CreateGameEventModal({ open, onOpenChange, onGameCreated, event 
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Title */}
+          <div className="space-y-2">
+            <Label htmlFor="title">Game title</Label>
+            <Input
+              id="title"
+              value={formData.title || ''}
+              onChange={(e) => handleInputChange('title', e.target.value)}
+              placeholder="Optional. Leave blank to use the sport name."
+            />
+          </div>
+
           {/* Sport Type */}
           <div className="space-y-2">
             <Label htmlFor="game_type_id">Sport Type *</Label>
@@ -229,7 +247,6 @@ export function CreateGameEventModal({ open, onOpenChange, onGameCreated, event 
                 <SelectItem value="1">Beginner</SelectItem>
                 <SelectItem value="2">Intermediate</SelectItem>
                 <SelectItem value="3">Advanced</SelectItem>
-                <SelectItem value="4">Expert</SelectItem>
               </SelectContent>
             </Select>
           </div>

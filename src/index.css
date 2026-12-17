@@ -113,7 +113,7 @@ All colors MUST be HSL.
   }
 
   html, body, #root {
-    overflow-x: hidden;
+    overflow-x: clip;
     max-width: 100%;
   }
 

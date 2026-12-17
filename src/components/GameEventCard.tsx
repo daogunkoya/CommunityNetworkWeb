@@ -8,6 +8,7 @@ import { MoreHorizontal, MapPin, Calendar, Users, Trophy, Edit, Trash2, Loader2,
 import { GameEvent, isGameOrganiser } from '@/services/games';
 import { format } from 'date-fns';
 import { Link, useNavigate } from 'react-router-dom';
+import { publicName } from '@/lib/publicName';
 import { getStorageUrlSafe } from '@/utils/storage';
 import { useAuth } from '@/hooks/useAuth';
 
@@ -85,7 +86,7 @@ export function GameEventCard({
                 }
               />
               <AvatarFallback>
-                {event.organiser?.name?.split(' ').map(n => n[0]).join('') || '??'}
+                {publicName(event.organiser, '').split(' ').map(n => n[0]).join('') || '??'}
               </AvatarFallback>
             </Avatar>
             <div>
@@ -93,7 +94,7 @@ export function GameEventCard({
                 {event.title}
               </h3>
               <p className="text-sm text-muted-foreground">
-                Organized by {event.organiser?.name || 'Unknown'}
+                Organized by {publicName(event.organiser)}
               </p>
             </div>
           </Link>

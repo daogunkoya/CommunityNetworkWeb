@@ -228,8 +228,8 @@ const LandingPage = () => {
             </p>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-6">
-            {['Tennis', 'Basketball', 'Football', 'Badminton', 'Table Tennis', 'Volleyball'].map((sport, index) => (
-              <Card key={index} className="text-center hover:shadow-lg transition-all duration-300 cursor-pointer group bg-white">
+            {['Tennis', 'Basketball', 'Football', 'Badminton', 'Table Tennis'].map((sport) => (
+              <Card key={sport} className="text-center hover:shadow-lg transition-all duration-300 cursor-pointer group bg-white">
                 <CardContent className="p-6">
                   <div className="w-16 h-16 bg-gradient-to-r from-blue-100 to-purple-100 rounded-full flex items-center justify-center mx-auto mb-4 group-hover:from-blue-200 group-hover:to-purple-200 transition-all duration-300">
                     <Target className="h-8 w-8 text-blue-600" />

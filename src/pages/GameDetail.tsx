@@ -9,6 +9,7 @@ import { Loader2, MapPin, Calendar, Users, Trophy, MessageSquare, Plus } from 'l
 import { gameService, GameEvent, isGameOrganiser } from '@/services/games';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
+import { publicName } from '@/lib/publicName';
 import { getStorageUrlSafe } from '@/utils/storage';
 import discussionsService, { Discussion } from '@/services/discussions';
 import { PostCard } from '@/components/PostCard';
@@ -136,12 +137,12 @@ export default function GameDetail() {
                   }
                 />
                 <AvatarFallback>
-                  {event.organiser?.name?.split(' ').map(n => n[0]).join('') || '??'}
+                  {publicName(event.organiser, '').split(' ').map(n => n[0]).join('') || '??'}
                 </AvatarFallback>
               </Avatar>
               <div>
                 <CardTitle className="text-2xl font-bold">{event.title}</CardTitle>
-                <p className="text-sm text-muted-foreground">Organized by {event.organiser?.name || 'Unknown'}</p>
+                <p className="text-sm text-muted-foreground">Organized by {publicName(event.organiser)}</p>
               </div>
             </div>
             <Badge className="text-white" variant="default">{event.sport}</Badge>
@@ -189,6 +190,7 @@ export default function GameDetail() {
                     if (!confirm('Delete this game? This cannot be undone.')) return;
                     try {
                       await gameService.deleteEvent(event.id);
+                      queryClient.invalidateQueries({ queryKey: ['games'] });
                       toast.success('Game deleted');
                       navigate('/games');
                     } catch (deleteError: any) {
@@ -358,7 +360,7 @@ export default function GameDetail() {
         onOpenChange={setIsEditing}
         onGameCreated={() => {
           queryClient.invalidateQueries({ queryKey: ['game', id] });
-          queryClient.invalidateQueries({ queryKey: ['events'] });
+          queryClient.invalidateQueries({ queryKey: ['games'] });
         }}
       />
 

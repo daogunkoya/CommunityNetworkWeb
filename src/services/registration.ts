@@ -21,12 +21,17 @@ export interface RegistrationResponse {
   message: string;
   data: {
     user: any;
-    token: string;
+    token: string | null;
+    requires_verification?: boolean;
   };
 }
 
+export function registrationStartsSession(result: { token?: string | null; requires_verification?: boolean }): boolean {
+  return Boolean(result.token) && result.requires_verification !== true;
+}
+
 export const registrationService = {
-  async register(data: RegistrationData): Promise<{ user: any; token: string; }> {
+  async register(data: RegistrationData): Promise<{ user: any; token: string | null; requires_verification: boolean; message: string }> {
     try {
       const response = await api.post('/registration/register', data);
 
@@ -37,7 +42,13 @@ export const registrationService = {
       }
       
       if (response.data && response.data.data) {
-        return response.data.data;
+        const payload = response.data.data;
+        return {
+          user: payload.user,
+          token: payload.token ?? null,
+          requires_verification: Boolean(payload.requires_verification) || !payload.token,
+          message: response.data.message || '',
+        };
       } else if (response.data && response.data.success === false) {
         const errorMessage = response.data.message || 'Registration failed';
         if (response.data.errors) {

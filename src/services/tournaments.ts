@@ -5,7 +5,7 @@ export interface Tournament {
   name: string;
   description: string;
   sport: { id: number; name: string; color: string };
-  organiser: { id: number; name: string; avatar?: string };
+  organiser: { id: number; name: string; display_name?: string; avatar?: string };
   starts_at: string;
   ends_at: string;
   registration_deadline: string;
@@ -13,6 +13,7 @@ export interface Tournament {
   address: string;
   max_participants: number;
   current_participants: number;
+  other_participants_count?: number;
   entry_fee: string;
   prize_pool: string;
   prize_description: string;
@@ -21,31 +22,49 @@ export interface Tournament {
   rules: string;
   format: string;
   status: string;
+  cancellation_reason?: string | null;
   registration_enabled: boolean;
   is_full: boolean;
-  user_participation: { is_registered: boolean; can_register: boolean };
+  user_participation: { is_registered: boolean; can_register: boolean; can_edit?: boolean };
   participants?: Array<{ id: number; name: string; avatar?: string; is_waiting: boolean }>;
 }
 
-/** People other than the organiser. A missing participant list uses the registration count. */
-export function otherParticipantCount(tournament: Pick<Tournament, 'participants' | 'organiser' | 'current_participants'>): number {
-  if (Array.isArray(tournament.participants)) {
-    return tournament.participants.filter(person => person.id !== tournament.organiser?.id).length;
+/** Others besides the organiser. Prefer other_participants_count, and do not treat an empty list as zero when current_participants is set. */
+export function otherParticipantCount(tournament: Pick<Tournament, 'participants' | 'organiser' | 'current_participants' | 'other_participants_count'>): number {
+  const listed = Array.isArray(tournament.participants)
+    ? tournament.participants.filter(person => Number(person.id) !== Number(tournament.organiser?.id)).length
+    : undefined;
+  if (typeof tournament.other_participants_count === 'number') {
+    return Math.max(tournament.other_participants_count, listed ?? 0);
   }
-  return tournament.current_participants ?? 0;
+  if (listed === undefined) return tournament.current_participants ?? 0;
+  if (tournament.participants?.length === 0 && (tournament.current_participants ?? 0) > 0) {
+    return tournament.current_participants ?? 0;
+  }
+  return listed;
 }
 
-export function canDeleteTournament(tournament: Tournament, userId?: number): boolean {
-  if (!userId || tournament.organiser?.id !== userId) return false;
+function sameUser(left?: number | string | null, right?: number | string | null): boolean {
+  if (left == null || right == null || Number.isNaN(Number(left)) || Number.isNaN(Number(right))) return false;
+  return Number(left) === Number(right);
+}
+
+export function canDeleteTournament(tournament: Tournament, userId?: number | string): boolean {
+  if (!sameUser(tournament.organiser?.id, userId)) return false;
   if (['cancelled', 'completed', 'rejected'].includes(tournament.status)) return false;
   return otherParticipantCount(tournament) === 0;
 }
 
-export function canCancelTournament(tournament: Tournament, userId?: number): boolean {
-  if (!userId || tournament.organiser?.id !== userId) return false;
+export function canCancelTournament(tournament: Tournament, userId?: number | string): boolean {
+  if (!sameUser(tournament.organiser?.id, userId)) return false;
   if (['cancelled', 'completed', 'rejected'].includes(tournament.status)) return false;
   if (tournament.status === 'draft' && otherParticipantCount(tournament) === 0) return false;
   return true;
+}
+
+export function organiserCanEdit(tournament: Pick<Tournament, 'status' | 'organiser' | 'user_participation'>, userId?: number | string): boolean {
+  if (typeof tournament.user_participation?.can_edit === 'boolean') return tournament.user_participation.can_edit;
+  return sameUser(tournament.organiser?.id, userId) && !['cancelled', 'completed', 'rejected'].includes(tournament.status);
 }
 
 export function canRegisterTournament(tournament: Tournament, now = Date.now()): boolean {

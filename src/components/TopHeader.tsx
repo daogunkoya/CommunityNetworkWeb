@@ -24,6 +24,10 @@ const navigationItems = [
   { name: 'Messages', href: '/messages', icon: MessageCircle },
 ];
 
+function navIsActive(href: string, pathname: string) {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
 export function TopHeader() {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
@@ -43,8 +47,8 @@ export function TopHeader() {
       return;
     }
     toast({
-      title: 'Signed out on this device',
-      description: 'The server did not confirm the session was revoked.',
+      title: 'Still signed in',
+      description: 'This device is still signed in because the server did not revoke the session.',
       variant: 'destructive',
     });
   };
@@ -72,34 +76,17 @@ export function TopHeader() {
                 size="sm"
                 onClick={() => go(item.href)}
                 className={cn(
-                  "relative flex items-center space-x-2 px-5 py-2.5 rounded-2xl text-sm font-medium transition-all duration-300 ease-out group overflow-hidden",
-                  location.pathname === item.href
-                    ? "text-white bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 shadow-lg shadow-indigo-500/25 hover:shadow-xl hover:shadow-indigo-500/30 transform hover:scale-105"
-                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-50/80 hover:backdrop-blur-sm border border-transparent hover:border-slate-200/50 hover:shadow-sm"
+                  "relative z-10 flex items-center space-x-2 px-5 py-2.5 rounded-2xl text-sm font-medium transition-all duration-300 ease-out group",
+                  navIsActive(item.href, location.pathname)
+                    ? "text-white bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 shadow-lg shadow-indigo-500/25"
+                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-50/80 border border-transparent hover:border-slate-200/50"
                 )}
               >
-                {/* Active state background animation */}
-                {location.pathname === item.href && (
-                  <div className="absolute inset-0 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 opacity-90 animate-pulse-slow" />
-                )}
-
-                {/* Content with relative positioning */}
-                <div className="relative flex items-center space-x-2">
-                  <item.icon className={cn(
-                    "h-4 w-4 transition-all duration-300",
-                    location.pathname === item.href
-                      ? "text-white drop-shadow-sm"
-                      : "text-slate-500 group-hover:text-slate-700"
-                  )} />
-                  <span className={cn(
-                    "font-medium tracking-wide transition-all duration-300",
-                    location.pathname === item.href
-                      ? "text-white drop-shadow-sm"
-                      : "text-slate-600 group-hover:text-slate-900"
-                  )}>
-                    {item.name}
-                  </span>
-                </div>
+                <item.icon className={cn(
+                  "h-4 w-4 shrink-0",
+                  navIsActive(item.href, location.pathname) ? "text-white" : "text-slate-500"
+                )} />
+                <span className="whitespace-nowrap">{item.name}</span>
               </Button>
             ))}
 
@@ -202,7 +189,7 @@ export function TopHeader() {
                 onClick={() => go(item.href)}
                 className={cn(
                   'justify-start gap-2',
-                  location.pathname === item.href && 'bg-slate-100 text-slate-900'
+                  navIsActive(item.href, location.pathname) && 'bg-slate-100 text-slate-900'
                 )}
               >
                 <item.icon className="h-4 w-4" />

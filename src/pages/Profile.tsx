@@ -138,7 +138,6 @@ export default function Profile() {
   const handleSave = async () => {
     try {
       setIsUpdating(true);
-      console.log('Saving profile with form data:', formData);
       const updatedProfile = await profileService.updateProfile(formData);
       setProfile(updatedProfile);
       if (user) {
@@ -184,9 +183,9 @@ export default function Profile() {
     try {
       await profileService.changePassword({
         current_password: currentPassword,
-        new_password: newPassword,
-        new_password_confirmation: confirmPassword,
-        revoke_other_sessions: revokeOthers,
+        password: newPassword,
+        password_confirmation: confirmPassword,
+        logout_other_sessions: revokeOthers,
       });
       setCurrentPassword('');
       setNewPassword('');
@@ -508,7 +507,7 @@ export default function Profile() {
               </div>
               <label className="flex items-start gap-2 text-sm">
                 <input type="checkbox" className="mt-1" checked={revokeOthers} onChange={e => setRevokeOthers(e.target.checked)} />
-                <span>Also sign out of other devices</span>
+                <span>Also sign out of other devices. Leave this unticked to keep those sessions.</span>
               </label>
               <Button type="submit" disabled={isChangingPassword}>{isChangingPassword ? 'Saving...' : 'Update password'}</Button>
               {passwordSaved && !revokeOthers && (
