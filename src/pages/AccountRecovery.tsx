@@ -61,6 +61,7 @@ export default function AccountRecovery() {
           <Input id="new-password" type="password" autoComplete="new-password" minLength={8} required value={password} onChange={e => setPassword(e.target.value)} />
           <Label htmlFor="confirm-password">Confirm password</Label>
           <Input id="confirm-password" type="password" autoComplete="new-password" minLength={8} required value={confirmation} onChange={e => setConfirmation(e.target.value)} />
+          <p className="text-sm text-muted-foreground">Resetting your password signs you out on every device.</p>
         </>}
         <Button type="submit" disabled={busy} className="w-full">{reset ? 'Update password' : 'Send email'}</Button>
       </form>}

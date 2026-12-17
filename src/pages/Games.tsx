@@ -13,7 +13,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAuth } from '@/hooks/useAuth';
 import { GamesLoader } from '@/components/GamesLoader';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 
 export default function Games() {
   const [searchTerm, setSearchTerm] = useState('');
@@ -22,12 +22,13 @@ export default function Games() {
   const [selectedDateRange, setSelectedDateRange] = useState<string>('all');
   const [showMyGamesOnly, setShowMyGamesOnly] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
-  const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [editingEvent, setEditingEvent] = useState<GameEvent | null>(null);
   const [availableGameTypes, setAvailableGameTypes] = useState<Array<{ id: number; name: string; color: string; icon_path: string }>>([]);
   const [isLoadingGameTypes, setIsLoadingGameTypes] = useState(false);
   const [showAllSports, setShowAllSports] = useState(false);
-  const { user, signIn } = useAuth();
+  const { user } = useAuth();
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
   // Check if we should automatically open the create modal
@@ -73,8 +74,10 @@ export default function Games() {
     isLoading,
     joinEvent,
     leaveEvent,
+    deleteEvent,
     isJoining,
     isLeaving,
+    isDeleting,
   } = useGames({
     sport: selectedSport === 'all' ? undefined : selectedSport,
     location: searchTerm || undefined,
@@ -128,8 +131,11 @@ export default function Games() {
   };
 
   const handleGameCreated = () => {
-    // Refresh the games list
     window.location.reload();
+  };
+
+  const handleDeleteEvent = (eventId: number) => {
+    deleteEvent(eventId);
   };
 
 
@@ -137,17 +143,6 @@ export default function Games() {
   useEffect(() => {
     setCurrentPage(1);
   }, [searchTerm, selectedSport, selectedSkillLevel, selectedDateRange, showMyGamesOnly, showAllSports]);
-
-  const handleLogin = async () => {
-    setIsLoggingIn(true);
-    try {
-      await signIn('john@example.com', 'password');
-    } catch (error) {
-      console.error('Login failed:', error);
-    } finally {
-      setIsLoggingIn(false);
-    }
-  };
 
   // Get sports categories from API (already filtered by user interests if applicable)
   const getSportsCategories = () => {
@@ -210,19 +205,8 @@ export default function Games() {
             <p className="text-muted-foreground text-center">
               You need to be logged in to view games.
             </p>
-            <Button 
-              onClick={handleLogin} 
-              className="w-full"
-              disabled={isLoggingIn}
-            >
-              {isLoggingIn ? (
-                <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  Logging in...
-                </>
-              ) : (
-                'Login with Test Account'
-              )}
+            <Button onClick={() => navigate('/signin')} className="w-full">
+              Go to Login
             </Button>
           </CardContent>
         </Card>
@@ -512,8 +496,11 @@ export default function Games() {
                     event={event}
                     onJoin={handleJoinEvent}
                     onLeave={handleLeaveEvent}
+                    onEdit={setEditingEvent}
+                    onDelete={handleDeleteEvent}
                     isJoining={isJoining}
                     isLeaving={isLeaving}
+                    isDeleting={isDeleting}
                   />
                 ))}
               </div>
@@ -555,8 +542,14 @@ export default function Games() {
 
       {/* Create Game Modal */}
       <CreateGameEventModal
-        open={showCreateModal}
-        onOpenChange={setShowCreateModal}
+        open={showCreateModal || !!editingEvent}
+        event={editingEvent}
+        onOpenChange={(open) => {
+          if (!open) {
+            setShowCreateModal(false);
+            setEditingEvent(null);
+          }
+        }}
         onGameCreated={handleGameCreated}
       />
 

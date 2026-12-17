@@ -41,10 +41,23 @@ export interface RegisterResponse {
       accessToken: string;
       tokenType: string;
       expiresIn: number;
-    };
+    } | null;
+    requires_verification?: boolean;
   };
   requires_verification?: boolean;
 }
+
+/** Reads the access token from the login and Google sign-in payloads without changing their shape. */
+export function accessTokenFrom(token: unknown): string {
+  if (typeof token === 'string' && token.trim() && token !== 'undefined' && token !== 'null') return token;
+  if (token && typeof token === 'object' && 'accessToken' in token) {
+    const value = (token as { accessToken?: unknown }).accessToken;
+    if (typeof value === 'string' && value.trim()) return value;
+  }
+  throw new Error('Sign-in did not return an access token');
+}
+
+export type LogoutScope = 'current' | 'others' | 'all';
 
 export const authService = {
   async login(credentials: LoginCredentials): Promise<LoginResponse> {
@@ -101,26 +114,26 @@ export const authService = {
     }
   },
 
-  async logout(): Promise<void> {
+  /**
+   * current: this device only. POST /logout revokes only the access token on this request.
+   * others: every session except this one (POST /logout/others). The API is adding that route.
+   * all: every session, including this one (POST /logout/all).
+   * Local credentials are cleared only after the server accepts a current or all-device logout,
+   * so a failed call does not leave a still-valid token while this browser looks signed out.
+   */
+  async logout(scope: LogoutScope = 'current'): Promise<void> {
+    const path = scope === 'all' ? '/logout/all' : scope === 'others' ? '/logout/others' : '/logout';
     try {
-      await api.post('/logout');
-    } catch (error: any) {
-      // Even if logout fails, clear local storage
-    } finally {
-      localStorage.removeItem('auth_token');
-      localStorage.removeItem('user');
-      localStorage.removeItem('auth_user');
+      await api.post(path, { scope });
+    } catch {
+      throw new Error(scope === 'others'
+        ? 'Other sessions were not ended'
+        : 'This device is still signed in because the server did not revoke the session.');
     }
+    if (scope !== 'others') this.clearStoredAuth();
   },
 
-  async refreshToken(): Promise<{ token: string }> {
-    try {
-      const response = await api.post('/auth/refresh');
-      return response.data;
-    } catch (error: any) {
-      throw new Error('Token refresh failed');
-    }
-  },
+  // Personal access tokens are not refreshed. POST /auth/refresh is not implemented.
 
   // Helper methods for authentication
   getStoredUser(): AuthUser | null {

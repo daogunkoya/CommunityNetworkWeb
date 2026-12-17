@@ -78,11 +78,11 @@ const LandingPage = () => {
     }
   ];
 
-  const stats = [
-    { number: "10K+", label: "Active Players" },
-    { number: "500+", label: "Games Weekly" },
-    { number: "50+", label: "Cities" },
-    { number: "15+", label: "Sports" }
+  const highlights = [
+    { label: 'Games near you' },
+    { label: 'Tournaments you can join' },
+    { label: 'Player discussions' },
+    { label: 'Sports from your profile' },
   ];
 
   return (
@@ -92,7 +92,7 @@ const LandingPage = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <MatchGrinderLogo size="md" variant="full" />
-            <div className="flex items-center space-x-4">
+            <div className="flex items-center gap-2">
               <Button variant="ghost" onClick={() => navigate('/signin')}>
                 Sign In
               </Button>
@@ -146,10 +146,9 @@ const LandingPage = () => {
         <div className="bg-white/50 backdrop-blur-sm border-t border-slate-200">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-              {stats.map((stat, index) => (
-                <div key={index} className="text-center">
-                  <div className="text-3xl md:text-4xl font-bold text-slate-900 mb-2">{stat.number}</div>
-                  <div className="text-slate-600">{stat.label}</div>
+              {highlights.map((item) => (
+                <div key={item.label} className="text-center">
+                  <div className="text-lg md:text-xl font-semibold text-slate-900">{item.label}</div>
                 </div>
               ))}
             </div>
@@ -229,8 +228,8 @@ const LandingPage = () => {
             </p>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-6">
-            {['Tennis', 'Basketball', 'Football', 'Badminton', 'Table Tennis', 'Volleyball'].map((sport, index) => (
-              <Card key={index} className="text-center hover:shadow-lg transition-all duration-300 cursor-pointer group bg-white">
+            {['Tennis', 'Basketball', 'Football', 'Badminton', 'Table Tennis'].map((sport) => (
+              <Card key={sport} className="text-center hover:shadow-lg transition-all duration-300 cursor-pointer group bg-white">
                 <CardContent className="p-6">
                   <div className="w-16 h-16 bg-gradient-to-r from-blue-100 to-purple-100 rounded-full flex items-center justify-center mx-auto mb-4 group-hover:from-blue-200 group-hover:to-purple-200 transition-all duration-300">
                     <Target className="h-8 w-8 text-blue-600" />
@@ -249,9 +248,8 @@ const LandingPage = () => {
           <h2 className="text-4xl font-bold text-white mb-6">
             Ready to Start Playing?
           </h2>
-          <p className="text-xl text-blue-100 mb-8">
-            Join thousands of players who are already enjoying MatchGrinder. 
-            Create your profile and find your next game today.
+            <p className="text-xl text-blue-100 mb-8">
+            Create your profile and find a game near you.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Button 
@@ -268,9 +266,9 @@ const LandingPage = () => {
               size="lg" 
               variant="outline"
               onClick={() => navigate('/signin')}
-              className="text-lg px-8 py-6 border-white text-white hover:bg-white hover:text-blue-600"
+              className="text-lg px-8 py-6 bg-transparent text-white border-white hover:bg-white hover:text-blue-600"
             >
-              Sign In
+              Sign in
             </Button>
           </div>
         </div>
@@ -337,7 +335,7 @@ const LandingPage = () => {
             </div>
           </div>
           <div className="border-t border-slate-800 mt-8 pt-8 text-center text-slate-400">
-            <p>&copy; 2024 MatchGrinder. All rights reserved.</p>
+            <p>&copy; {new Date().getFullYear()} MatchGrinder. All rights reserved.</p>
           </div>
         </div>
       </footer>

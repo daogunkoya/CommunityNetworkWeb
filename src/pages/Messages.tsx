@@ -27,9 +27,9 @@ const OnlineStatus = ({ isOnline, lastSeen }: { isOnline?: boolean; lastSeen?: s
   }
 
   return (
-    <div className="flex items-center space-x-1">
-      <div className="h-2 w-2 rounded-full bg-gray-400"></div>
-      <span className="text-xs text-gray-500">
+    <div className="flex flex-wrap items-center gap-x-1 min-w-0">
+      <div className="h-2 w-2 rounded-full bg-gray-400 shrink-0"></div>
+      <span className="text-xs text-gray-500 break-words">
         {lastSeen ? `Last seen ${lastSeen}` : 'Offline'}
       </span>
     </div>
@@ -72,7 +72,7 @@ const CreateConversationModal = ({
   }, [conversationType]);
 
   // Fetch available users for selection
-  const { data: users = [], isLoading: loadingUsers } = useQuery({
+  const { data: users = [], isLoading: loadingUsers, isError: usersFailed } = useQuery({
     queryKey: ['users'],
     queryFn: async (): Promise<User[]> => {
       try {
@@ -92,12 +92,7 @@ const CreateConversationModal = ({
         return [];
       } catch (error) {
         console.log('Could not fetch users:', error);
-        // Fallback to some basic users if API fails
-        return [
-          { id: 1, first_name: 'John', last_name: 'Doe', full_name: 'John Doe' },
-          { id: 2, first_name: 'Sarah', last_name: 'Johnson', full_name: 'Sarah Johnson' },
-          { id: 3, first_name: 'Mike', last_name: 'Rodriguez', full_name: 'Mike Rodriguez' },
-        ];
+        throw error;
       }
     },
     enabled: isOpen,
@@ -214,6 +209,8 @@ const CreateConversationModal = ({
                     <div className="text-center py-4">
                       <p className="text-sm text-muted-foreground">Loading users...</p>
                     </div>
+                  ) : usersFailed ? (
+                    <p className="text-sm text-center text-red-700" role="alert">Couldn't load people to message.</p>
                   ) : (
                     <>
                       {filteredUsers.map((user: User) => (
@@ -358,7 +355,7 @@ export default function Messages() {
   }, []);
 
   // Fetch conversations
-  const { data: conversationsData, isLoading: loadingConversations } = useQuery({
+  const { data: conversationsData, isLoading: loadingConversations, isError: conversationsFailed, error: conversationsError, refetch: refetchConversations } = useQuery({
     queryKey: ['conversations', conversationType],
     queryFn: async () => {
       console.log('Fetching conversations for type:', conversationType);
@@ -386,7 +383,7 @@ export default function Messages() {
   const conversations = conversationsData?.data || [];
 
   // Fetch messages for selected conversation
-  const { data: messagesData, isLoading: loadingMessages } = useQuery({
+  const { data: messagesData, isLoading: loadingMessages, isError: messagesFailed, error: messagesError, refetch: refetchMessages } = useQuery({
     queryKey: ['messages', selectedChat],
     queryFn: () => messagesService.getMessages(selectedChat!),
     enabled: !!selectedChat && selectedChat > 0,
@@ -519,44 +516,6 @@ export default function Messages() {
       }, 100);
     },
     onError: (error: any) => {
-      // Even if API fails, add message to local state for demo purposes
-      const newMessageItem = {
-        id: Date.now(),
-        sender: { id: -1, name: 'You' },
-        content: newMessage,
-        created_at: new Date().toISOString(),
-        created_at_relative: 'just now',
-        is_own: true,
-      };
-
-      queryClient.setQueryData(['messages', selectedChat], (oldData: any) => {
-        if (!oldData) return { data: [newMessageItem] };
-        return {
-          ...oldData,
-          data: [...oldData.data, newMessageItem]
-        };
-      });
-
-      // Update conversation list
-      queryClient.setQueryData(['conversations', conversationType], (oldData: any) => {
-        if (!oldData || !Array.isArray(oldData.data)) return oldData;
-        return {
-          ...oldData,
-          data: oldData.data.map((conv: any) =>
-            conv.id === selectedChat
-              ? {
-                ...conv,
-                last_message: {
-                  content: newMessageItem.content,
-                  time: 'just now'
-                }
-              }
-              : conv
-          )
-        };
-      });
-
-      setNewMessage('');
       toast.error(error.message || 'Failed to send message');
     },
   });
@@ -663,9 +622,9 @@ export default function Messages() {
 
 
   return (
-    <div className="flex h-screen bg-white w-full max-w-full overflow-hidden" style={{ maxWidth: '100vw' }}>
+    <div className="flex flex-col lg:flex-row h-[calc(100dvh-4rem)] bg-white w-full min-w-0 max-w-full overflow-hidden">
       {/* Sidebar */}
-      <div className="w-80 border-r bg-white relative z-10 flex flex-col">
+      <div className={`${selectedChat ? 'hidden lg:flex' : 'flex'} w-full lg:w-80 lg:max-w-xs border-r bg-white relative z-10 flex-col min-w-0`}>
         <div className="p-4 border-b">
           <div className="flex items-center justify-between mb-4">
             <div>
@@ -759,6 +718,12 @@ export default function Messages() {
         <div className="flex-1 overflow-y-auto">
           {loadingConversations ? (
             <div className="p-4 text-sm text-muted-foreground">Loading conversations...</div>
+          ) : conversationsFailed ? (
+            <div className="p-4 text-sm text-center" role="alert">
+              <p className="font-medium">Couldn't load conversations</p>
+              <p className="text-muted-foreground mt-1">{(conversationsError as Error)?.message || 'The messages service did not respond.'}</p>
+              <Button className="mt-3" variant="outline" size="sm" onClick={() => refetchConversations()}>Retry</Button>
+            </div>
           ) : conversations.length === 0 ? (
             <div className="p-4 text-sm text-muted-foreground text-center">
               <p>No conversations found</p>
@@ -797,11 +762,11 @@ export default function Messages() {
                         {conversation.last_message.content}
                       </p>
                     )}
-                    <div className="flex items-center justify-between mt-1">
+                    <div className="flex flex-wrap items-center justify-between gap-1 mt-1 min-w-0">
                       <p className="text-xs text-muted-foreground">
                         {conversation.last_message?.time}
                       </p>
-                      <div className="flex items-center space-x-2">
+                      <div className="flex flex-wrap items-center gap-x-2 min-w-0">
                         {conversation.type === 'direct' && (
                           <OnlineStatus
                             isOnline={conversation.participant_online_status}
@@ -824,7 +789,12 @@ export default function Messages() {
       </div>
 
       {/* Chat area */}
-      <div className="flex-1 flex flex-col relative z-0 min-w-0 overflow-hidden">
+      <div className={`${selectedChat ? 'flex' : 'hidden lg:flex'} flex-1 flex-col relative z-0 min-w-0 overflow-hidden`}>
+        {selectedChat && (
+          <div className="lg:hidden border-b bg-white px-2 py-2">
+            <Button variant="ghost" size="sm" onClick={() => setSelectedChat(null)}>Back to messages</Button>
+          </div>
+        )}
         {/* Header */}
         {selectedConversation ? (
           <div className="p-4 border-b bg-white">
@@ -851,7 +821,7 @@ export default function Messages() {
                     </span>
                   )}
                 </h3>
-                <div className="flex items-center space-x-2">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
                   <p className="text-sm text-muted-foreground">
                     {selectedConversation.type === 'direct' ? 'Direct message' :
                       selectedConversation.type === 'group' ? `${selectedConversation.participants_count} members` :
@@ -902,7 +872,13 @@ export default function Messages() {
 
         {/* Messages */}
         <div ref={messagesListRef} className="flex-1 overflow-y-auto p-4 space-y-3 bg-white relative z-0 min-w-0">
-          {loadingMessages && selectedChat ? (
+          {messagesFailed && selectedChat ? (
+            <div className="text-sm text-center py-8" role="alert">
+              <p className="font-medium">Couldn't load messages</p>
+              <p className="text-muted-foreground mt-1">{(messagesError as Error)?.message || 'Messages are unavailable right now.'}</p>
+              <Button className="mt-3" variant="outline" size="sm" onClick={() => refetchMessages()}>Retry</Button>
+            </div>
+          ) : loadingMessages && selectedChat ? (
             <div className="text-sm text-muted-foreground">Loading messages...</div>
           ) : selectedChat === null ? (
             <div className="text-sm text-muted-foreground">Select a conversation</div>
@@ -922,7 +898,7 @@ export default function Messages() {
                     key={message.id}
                     className={`flex ${isOwn ? 'justify-end' : 'justify-start'} relative z-0 group`}
                   >
-                    <div className={`flex flex-col ${isOwn ? 'items-end' : 'items-start'} max-w-[75%] md:max-w-[65%]`}>
+                    <div className={`flex flex-col ${isOwn ? 'items-end' : 'items-start'} max-w-full sm:max-w-[75%] min-w-0`}>
                       {/* Sender name for group chats */}
                       {!isOwn && isGroup && (
                         <div className="flex items-center space-x-2 mb-1 px-1">

@@ -48,6 +48,7 @@ interface RegistrationData {
   // Account fields
   email: string;
   password: string;
+  passwordConfirmation: string;
   authProvider: string;
 }
 
@@ -107,6 +108,7 @@ export function RegistrationFlow() {
     mainGoal: '',
     email: '',
     password: '',
+    passwordConfirmation: '',
     authProvider: 'email',
   });
 
@@ -189,7 +191,7 @@ export function RegistrationFlow() {
           last_name: nameParts.join(' ') || '-',
           email: data.email.trim(),
           password: data.password,
-          password_confirmation: data.password,
+          password_confirmation: data.passwordConfirmation,
           date_of_birth: data.dateOfBirth,
           gender: data.gender,
           location: data.location,
@@ -201,8 +203,12 @@ export function RegistrationFlow() {
         };
         
         const result = await registrationService.register(registrationData);
-        
-        // Store authentication data and update auth context
+        if (!result.token || result.requires_verification) {
+          toast.success(result.message || 'Check your email to verify your account before you sign in.');
+          navigate(`/resend-verification?email=${encodeURIComponent(data.email.trim())}`);
+          return;
+        }
+
         localStorage.setItem('auth_token', result.token);
         localStorage.setItem('user', JSON.stringify(result.user));
         localStorage.removeItem('auth_user');
@@ -348,12 +354,26 @@ function AccountStep({
             Password must be at least 8 characters long
           </p>
         </div>
+        <div>
+          <Label htmlFor="password-confirmation">Confirm password *</Label>
+          <Input
+            id="password-confirmation"
+            type="password"
+            autoComplete="new-password"
+            value={data.passwordConfirmation}
+            onChange={(e) => updateData({ passwordConfirmation: e.target.value })}
+            placeholder="Type the same password again"
+          />
+          {data.passwordConfirmation && data.passwordConfirmation !== data.password && (
+            <p className="text-xs text-red-600 mt-1">The passwords do not match.</p>
+          )}
+        </div>
       </div>
 
       <Button 
         className="w-full" 
         onClick={onNext} 
-        disabled={!data.email || !data.password || data.password.length < 8}
+        disabled={!data.email || !data.password || data.password.length < 8 || data.password !== data.passwordConfirmation}
       >
         Continue
       </Button>
