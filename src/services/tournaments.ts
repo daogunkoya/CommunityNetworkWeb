@@ -27,6 +27,27 @@ export interface Tournament {
   participants?: Array<{ id: number; name: string; avatar?: string; is_waiting: boolean }>;
 }
 
+/** People other than the organiser. A missing participant list uses the registration count. */
+export function otherParticipantCount(tournament: Pick<Tournament, 'participants' | 'organiser' | 'current_participants'>): number {
+  if (Array.isArray(tournament.participants)) {
+    return tournament.participants.filter(person => person.id !== tournament.organiser?.id).length;
+  }
+  return tournament.current_participants ?? 0;
+}
+
+export function canDeleteTournament(tournament: Tournament, userId?: number): boolean {
+  if (!userId || tournament.organiser?.id !== userId) return false;
+  if (['cancelled', 'completed', 'rejected'].includes(tournament.status)) return false;
+  return otherParticipantCount(tournament) === 0;
+}
+
+export function canCancelTournament(tournament: Tournament, userId?: number): boolean {
+  if (!userId || tournament.organiser?.id !== userId) return false;
+  if (['cancelled', 'completed', 'rejected'].includes(tournament.status)) return false;
+  if (tournament.status === 'draft' && otherParticipantCount(tournament) === 0) return false;
+  return true;
+}
+
 export function canRegisterTournament(tournament: Tournament, now = Date.now()): boolean {
   return ['approved', 'open', 'filling-fast', 'almost-full', 'upcoming'].includes(tournament.status)
     && tournament.registration_enabled
@@ -129,6 +150,24 @@ export const tournamentsService = {
       return response.data.data;
     } catch (error: any) {
       throw new Error('Failed to fetch upcoming matches');
+    }
+  },
+
+  async cancelTournament(id: number, reason?: string): Promise<{ success: boolean; message: string; data?: Tournament }> {
+    try {
+      const response = await api.post(`/tournaments/${id}/cancel`, { reason: reason?.trim() || null });
+      return response.data;
+    } catch (error: any) {
+      throw new Error(error.response?.data?.message || 'Failed to cancel tournament');
+    }
+  },
+
+  async deleteTournament(id: number): Promise<{ success: boolean; message: string }> {
+    try {
+      const response = await api.delete(`/tournaments/${id}`);
+      return response.data;
+    } catch (error: any) {
+      throw new Error(error.response?.data?.message || 'Failed to delete tournament');
     }
   },
 

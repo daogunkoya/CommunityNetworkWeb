@@ -12,6 +12,11 @@ import { tournamentsService } from '@/services/tournaments';
 
 import type { Tournament } from '@/services/tournaments';
 
+function toDateTimeLocal(value?: string) {
+  if (!value) return '';
+  return value.replace(' ', 'T').slice(0, 16);
+}
+
 interface EditTournamentModalProps {
   tournament: Tournament;
 }
@@ -24,9 +29,9 @@ export function EditTournamentModal({ tournament }: EditTournamentModalProps) {
     game_type_id: tournament.sport.id.toString(),
     location: tournament.location,
     address: tournament.address,
-    starts_at: tournament.starts_at.replace(' ', 'T').slice(0, 16), // Extract date only
-    ends_at: tournament.ends_at.replace(' ', 'T').slice(0, 16),
-    registration_deadline: tournament.registration_deadline.replace(' ', 'T').slice(0, 16),
+    starts_at: toDateTimeLocal(tournament.starts_at),
+    ends_at: toDateTimeLocal(tournament.ends_at),
+    registration_deadline: toDateTimeLocal(tournament.registration_deadline),
     max_participants: tournament.max_participants,
     entry_fee: tournament.entry_fee,
     prize_pool: tournament.prize_pool,
@@ -185,7 +190,7 @@ export function EditTournamentModal({ tournament }: EditTournamentModalProps) {
                 <Label htmlFor="starts_at">Start Date</Label>
                 <Input
                   id="starts_at"
-                  type="date"
+                  type="datetime-local"
                   value={formData.starts_at}
                   onChange={(e) => handleInputChange('starts_at', e.target.value)}
                   required
@@ -196,7 +201,7 @@ export function EditTournamentModal({ tournament }: EditTournamentModalProps) {
                 <Label htmlFor="ends_at">End Date</Label>
                 <Input
                   id="ends_at"
-                  type="date"
+                  type="datetime-local"
                   value={formData.ends_at}
                   onChange={(e) => handleInputChange('ends_at', e.target.value)}
                   required
@@ -207,7 +212,7 @@ export function EditTournamentModal({ tournament }: EditTournamentModalProps) {
                 <Label htmlFor="registration_deadline">Registration Deadline</Label>
                 <Input
                   id="registration_deadline"
-                  type="date"
+                  type="datetime-local"
                   value={formData.registration_deadline}
                   onChange={(e) => handleInputChange('registration_deadline', e.target.value)}
                   required

@@ -46,6 +46,18 @@ export interface RegisterResponse {
   requires_verification?: boolean;
 }
 
+/** Reads the access token from the login and Google sign-in payloads without changing their shape. */
+export function accessTokenFrom(token: unknown): string {
+  if (typeof token === 'string' && token.trim() && token !== 'undefined' && token !== 'null') return token;
+  if (token && typeof token === 'object' && 'accessToken' in token) {
+    const value = (token as { accessToken?: unknown }).accessToken;
+    if (typeof value === 'string' && value.trim()) return value;
+  }
+  throw new Error('Sign-in did not return an access token');
+}
+
+export type LogoutScope = 'current' | 'others' | 'all';
+
 export const authService = {
   async login(credentials: LoginCredentials): Promise<LoginResponse> {
     try {
@@ -101,15 +113,18 @@ export const authService = {
     }
   },
 
-  async logout(): Promise<void> {
+  /**
+   * current: this device only (POST /logout/current).
+   * others: every session except this one (POST /logout/others).
+   * all: every session, including this one (POST /logout/all).
+   * The legacy POST /logout deletes every token, so this client does not call it.
+   */
+  async logout(scope: LogoutScope = 'current'): Promise<void> {
+    const path = scope === 'all' ? '/logout/all' : scope === 'others' ? '/logout/others' : '/logout/current';
     try {
-      await api.post('/logout');
-    } catch (error: any) {
-      // Even if logout fails, clear local storage
+      await api.post(path, { scope });
     } finally {
-      localStorage.removeItem('auth_token');
-      localStorage.removeItem('user');
-      localStorage.removeItem('auth_user');
+      if (scope !== 'others') this.clearStoredAuth();
     }
   },
 

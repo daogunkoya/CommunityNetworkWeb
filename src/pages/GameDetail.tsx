@@ -6,21 +6,23 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Loader2, MapPin, Calendar, Users, Trophy, MessageSquare, Plus } from 'lucide-react';
-import { gameService, GameEvent } from '@/services/games';
+import { gameService, GameEvent, isGameOrganiser } from '@/services/games';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 import { getStorageUrlSafe } from '@/utils/storage';
 import discussionsService, { Discussion } from '@/services/discussions';
 import { PostCard } from '@/components/PostCard';
 import { CreateDiscussionModal } from '@/components/CreateDiscussionModal';
+import { CreateGameEventModal } from '@/components/CreateGameEventModal';
 import { useState } from 'react';
 
 export default function GameDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { isLoggedIn } = useAuth();
+  const { user, isLoggedIn } = useAuth();
   const queryClient = useQueryClient();
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
 
   const {
     data: event,
@@ -36,17 +38,21 @@ export default function GameDetail() {
   const {
     data: discussionsResponse,
     isLoading: isLoadingDiscussions,
+    isError: discussionsFailed,
+    error: discussionsError,
+    refetch: refetchDiscussions,
   } = useQuery({
     queryKey: ['game-discussions', id],
     queryFn: () => {
       const params = {
-        game_event_id: parseInt(id!, 10), // Filter by specific game event
-        per_page: 20, // Show more discussions
+        game_event_id: parseInt(id!, 10),
+        per_page: 20,
         sort: 'latest' as const,
       };
       return discussionsService.getDiscussions(params);
     },
     enabled: !!id && isLoggedIn,
+    retry: 1,
   });
 
   const joinMutation = useMutation({
@@ -74,7 +80,7 @@ export default function GameDetail() {
       <div className="container mx-auto px-4 py-8">
         <div className="text-center">
           <h1 className="text-2xl font-bold mb-4">Please log in to view game details</h1>
-          <Button onClick={() => navigate('/auth')}>Go to Login</Button>
+          <Button onClick={() => navigate('/signin')}>Go to Login</Button>
         </div>
       </div>
     );
@@ -174,6 +180,26 @@ export default function GameDetail() {
           )}
 
           <div className="flex flex-wrap gap-2">
+            {isGameOrganiser(event, user?.id) && (
+              <>
+                <Button variant="outline" onClick={() => setIsEditing(true)}>Edit</Button>
+                <Button
+                  variant="destructive"
+                  onClick={async () => {
+                    if (!confirm('Delete this game? This cannot be undone.')) return;
+                    try {
+                      await gameService.deleteEvent(event.id);
+                      toast.success('Game deleted');
+                      navigate('/games');
+                    } catch (deleteError: any) {
+                      toast.error(deleteError.message || 'Failed to delete game');
+                    }
+                  }}
+                >
+                  Delete
+                </Button>
+              </>
+            )}
             {canJoin && !isParticipating && (
               <Button onClick={() => joinMutation.mutate()} disabled={joinMutation.isPending}>
                 {joinMutation.isPending ? (
@@ -243,7 +269,16 @@ export default function GameDetail() {
           </div>
         </CardHeader>
         <CardContent>
-          {isLoadingDiscussions ? (
+          {discussionsFailed ? (
+            <div className="text-center py-8" role="alert">
+              <MessageSquare className="h-12 w-12 mx-auto mb-4 opacity-50" />
+              <h3 className="text-lg font-semibold mb-2">Couldn't load discussions</h3>
+              <p className="text-sm text-muted-foreground mb-4">
+                {(discussionsError as Error)?.message || 'Game discussions are unavailable right now.'}
+              </p>
+              <Button variant="outline" onClick={() => refetchDiscussions()}>Retry</Button>
+            </div>
+          ) : isLoadingDiscussions ? (
             <div className="space-y-4">
               {[...Array(3)].map((_, i) => (
                 <div key={i} className="animate-pulse">
@@ -316,6 +351,16 @@ export default function GameDetail() {
           )}
         </CardContent>
       </Card>
+
+      <CreateGameEventModal
+        open={isEditing}
+        event={event}
+        onOpenChange={setIsEditing}
+        onGameCreated={() => {
+          queryClient.invalidateQueries({ queryKey: ['game', id] });
+          queryClient.invalidateQueries({ queryKey: ['events'] });
+        }}
+      />
 
       {/* Create Discussion Modal */}
       <CreateDiscussionModal

@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/use-toast';
 import { Loader2, Calendar, MapPin, Users, Trophy, X } from 'lucide-react';
-import { gameService, CreateGameEventData } from '@/services/games';
+import { gameService, CreateGameEventData, GameEvent } from '@/services/games';
 import discussionsService from '@/services/discussions';
 import AddressInput from '@/components/ui/AddressInput';
 
@@ -15,6 +15,32 @@ interface CreateGameEventModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onGameCreated: () => void;
+  event?: GameEvent | null;
+}
+
+const emptyForm = (): CreateGameEventData => ({
+  game_type_id: 0,
+  skill_level: 1,
+  location: '',
+  address: '',
+  city: '',
+  state: '',
+  postal_code: '',
+  country: '',
+  latitude: null,
+  longitude: null,
+  community_name: '',
+  borough: '',
+  starts_at: '',
+  venue_booked: false,
+  max_participants: 10,
+  waiting_list_enabled: false,
+  notes: '',
+});
+
+function toDateTimeLocal(value?: string) {
+  if (!value) return '';
+  return value.replace(' ', 'T').slice(0, 16);
 }
 
 interface GameType {
@@ -24,60 +50,45 @@ interface GameType {
   icon_path?: string;
 }
 
-export function CreateGameEventModal({ open, onOpenChange, onGameCreated }: CreateGameEventModalProps) {
+export function CreateGameEventModal({ open, onOpenChange, onGameCreated, event = null }: CreateGameEventModalProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [gameTypes, setGameTypes] = useState<GameType[]>([]);
   const [isLoadingGameTypes, setIsLoadingGameTypes] = useState(false);
   const { toast } = useToast();
 
-  const [formData, setFormData] = useState<CreateGameEventData>({
-    game_type_id: 0,
-    skill_level: 1,
-    location: '',
-    address: '',
-    city: '',
-    state: '',
-    postal_code: '',
-    country: '',
-    latitude: null,
-    longitude: null,
-    community_name: '',
-    borough: '',
-    starts_at: '',
-    venue_booked: false,
-    max_participants: 10,
-    waiting_list_enabled: false,
-    notes: '',
-  });
+  const [formData, setFormData] = useState<CreateGameEventData>(emptyForm());
 
   const [selectedAddress, setSelectedAddress] = useState<any>(null);
 
-  // Reset form when modal opens
   useEffect(() => {
-    if (open) {
+    if (!open) return;
+    if (event) {
       setFormData({
-        game_type_id: 0,
-        skill_level: 1,
-        location: '',
-        address: '',
-        city: '',
-        state: '',
-        postal_code: '',
-        country: '',
-        latitude: null,
-        longitude: null,
-        community_name: '',
-        borough: '',
-        starts_at: '',
-        venue_booked: false,
-        max_participants: 10,
-        waiting_list_enabled: false,
-        notes: '',
+        ...emptyForm(),
+        game_type_id: event.game_type_id || 0,
+        skill_level: event.skill_level || 1,
+        location: event.location || '',
+        address: event.address || '',
+        city: event.city || '',
+        borough: event.borough || '',
+        starts_at: toDateTimeLocal(event.starts_at),
+        venue_booked: !!event.venue_booked,
+        max_participants: event.max_participants || 10,
+        waiting_list_enabled: !!event.waiting_list_enabled,
+        notes: event.notes || '',
       });
-      setSelectedAddress(null);
-      loadGameTypes();
+    } else {
+      setFormData(emptyForm());
     }
-  }, [open]);
+    setSelectedAddress(null);
+    loadGameTypes();
+  }, [open, event]);
+
+  useEffect(() => {
+    if (!event || formData.game_type_id || gameTypes.length === 0) return;
+    const match = gameTypes.find(gameType => gameType.name === event.sport);
+    if (match) setFormData(prev => ({ ...prev, game_type_id: match.id }));
+  }, [event, formData.game_type_id, gameTypes]);
 
   const loadGameTypes = async () => {
     setIsLoadingGameTypes(true);
@@ -101,10 +112,14 @@ export function CreateGameEventModal({ open, onOpenChange, onGameCreated }: Crea
     setIsSubmitting(true);
 
     try {
-      await gameService.createEvent(formData);
+      if (event) {
+        await gameService.updateEvent(event.id, formData);
+      } else {
+        await gameService.createEvent(formData);
+      }
       toast({
         title: 'Success',
-        description: 'Game event created successfully!',
+        description: event ? 'Game event updated successfully!' : 'Game event created successfully!',
       });
       onGameCreated();
       onOpenChange(false);
@@ -150,7 +165,7 @@ export function CreateGameEventModal({ open, onOpenChange, onGameCreated }: Crea
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Trophy className="h-5 w-5 text-primary" />
-            Create New Game Event
+            {event ? 'Edit Game Event' : 'Create New Game Event'}
           </DialogTitle>
         </DialogHeader>
 
@@ -337,13 +352,13 @@ export function CreateGameEventModal({ open, onOpenChange, onGameCreated }: Crea
               Cancel
             </Button>
             <Button type="submit" disabled={isSubmitting || !formData.game_type_id || !formData.location || !formData.starts_at}>
-              {isSubmitting ? (
+                  {isSubmitting ? (
                 <>
                   <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  Creating...
+                  {event ? 'Saving...' : 'Creating...'}
                 </>
               ) : (
-                'Create Game'
+                event ? 'Save changes' : 'Create Game'
               )}
             </Button>
           </DialogFooter>

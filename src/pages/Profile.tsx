@@ -1,9 +1,11 @@
-import { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { useState, useEffect, useRef } from 'react';
+import { authService } from '@/services/auth';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
 import { profileService, type Profile, UpdateProfileData } from '@/services/profile';
@@ -20,9 +22,16 @@ export default function Profile() {
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState<UpdateProfileData>({});
   const [selectedAddress, setSelectedAddress] = useState<any>(null);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [revokeOthers, setRevokeOthers] = useState(false);
+  const [passwordSaved, setPasswordSaved] = useState(false);
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
-  const { user, signIn } = useAuth();
+  const { user, setUser, signOutOthers } = useAuth();
+  const navigate = useNavigate();
 
   // Suppress external widget errors (Lindy AI, etc.)
   useEffect(() => {
@@ -131,9 +140,12 @@ export default function Profile() {
       setIsUpdating(true);
       console.log('Saving profile with form data:', formData);
       const updatedProfile = await profileService.updateProfile(formData);
-      console.log('Updated profile data:', updatedProfile);
-      console.log('Profile picture path:', updatedProfile.profile_picture);
       setProfile(updatedProfile);
+      if (user) {
+        const nextUser = { ...user, ...updatedProfile };
+        authService.setStoredUser(nextUser);
+        setUser(nextUser);
+      }
       setIsEditing(false);
       toast({
         title: 'Success',
@@ -162,6 +174,54 @@ export default function Profile() {
     setIsEditing(false);
   };
 
+  const handlePasswordChange = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (newPassword !== confirmPassword) {
+      toast({ title: 'Error', description: 'The new passwords do not match.', variant: 'destructive' });
+      return;
+    }
+    setIsChangingPassword(true);
+    try {
+      await profileService.changePassword({
+        current_password: currentPassword,
+        new_password: newPassword,
+        new_password_confirmation: confirmPassword,
+        revoke_other_sessions: revokeOthers,
+      });
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setPasswordSaved(true);
+      toast({ title: 'Password updated', description: revokeOthers ? 'Other devices will be signed out once the server confirms it.' : 'Your password was changed on this account.' });
+    } catch (error) {
+      toast({ title: 'Error', description: error instanceof Error ? error.message : 'Failed to change password', variant: 'destructive' });
+    } finally {
+      setIsChangingPassword(false);
+    }
+  };
+
+  const handleSignOutOthers = async () => {
+    const { error } = await signOutOthers();
+    if (error) {
+      toast({ title: 'Other devices are still signed in', description: 'The server did not confirm those sessions were ended.', variant: 'destructive' });
+      return;
+    }
+    setPasswordSaved(false);
+    setRevokeOthers(false);
+    toast({ title: 'Other devices signed out', description: 'This device stays signed in.' });
+  };
+
+  const handleDeleteAccount = async () => {
+    if (!confirm('Delete your account? This signs you out everywhere and cannot be undone.')) return;
+    try {
+      await profileService.deleteAccount();
+      setUser(null);
+      navigate('/signin');
+    } catch (error) {
+      toast({ title: 'Error', description: error instanceof Error ? error.message : 'Failed to delete account', variant: 'destructive' });
+    }
+  };
+
   const getInitials = (firstName: string, lastName: string) => {
     return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
   };
@@ -177,8 +237,8 @@ export default function Profile() {
             <p className="text-muted-foreground text-center mb-4">
               You need to be logged in to view your profile.
             </p>
-            <Button onClick={() => signIn('john@example.com', 'password')} className="w-full">
-              Login with Test Account
+            <Button onClick={() => navigate('/signin')} className="w-full">
+              Go to Login
             </Button>
           </CardContent>
         </Card>
@@ -427,6 +487,46 @@ export default function Profile() {
 
         {/* Sport Interests Section */}
         <SportInterests />
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Password</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handlePasswordChange} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="current_password">Current password</Label>
+                <Input id="current_password" type="password" autoComplete="current-password" value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} required />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="new_password">New password</Label>
+                <Input id="new_password" type="password" autoComplete="new-password" minLength={8} value={newPassword} onChange={e => setNewPassword(e.target.value)} required />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="confirm_new_password">Confirm new password</Label>
+                <Input id="confirm_new_password" type="password" autoComplete="new-password" minLength={8} value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} required />
+              </div>
+              <label className="flex items-start gap-2 text-sm">
+                <input type="checkbox" className="mt-1" checked={revokeOthers} onChange={e => setRevokeOthers(e.target.checked)} />
+                <span>Also sign out of other devices</span>
+              </label>
+              <Button type="submit" disabled={isChangingPassword}>{isChangingPassword ? 'Saving...' : 'Update password'}</Button>
+              {passwordSaved && !revokeOthers && (
+                <Button type="button" variant="outline" onClick={handleSignOutOthers}>Sign out of other devices</Button>
+              )}
+            </form>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Delete account</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <p className="text-sm text-muted-foreground">Deleting the account ends every signed-in session.</p>
+            <Button variant="destructive" onClick={handleDeleteAccount}>Delete account</Button>
+          </CardContent>
+        </Card>
       </div>
     </div>
   );

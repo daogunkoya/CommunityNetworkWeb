@@ -1,6 +1,6 @@
 import { useState, useEffect, createContext, useContext } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { authService } from '@/services/auth';
+import { accessTokenFrom, authService, type LogoutScope } from '@/services/auth';
 import { profileService } from '@/services/profile';
 import { AuthUser, LoginCredentials, RegisterData } from '@/types/auth';
 
@@ -11,7 +11,8 @@ interface AuthContextType {
   setUser: (user: AuthUser | null) => void;
   signUp: (email: string, password: string, userData: any) => Promise<{ error: any }>;
   signIn: (email: string, password: string) => Promise<{ error: any }>;
-  signOut: () => Promise<{ error: any }>;
+  signOut: (scope?: Extract<LogoutScope, 'current' | 'all'>) => Promise<{ error: any }>;
+  signOutOthers: () => Promise<{ error: any }>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -85,10 +86,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!response.requires_verification) {
         authService.setStoredUser(response.data.user);
         // Handle both string and object token formats
-        const token = typeof response.data.token === 'string'
-          ? response.data.token
-          : (response.data.token as any).accessToken;
-        authService.setStoredToken(token);
+        authService.setStoredToken(accessTokenFrom(response.data.token));
         setUser(response.data.user);
       }
 
@@ -112,10 +110,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // Store user and token in localStorage
       authService.setStoredUser(response.data.user);
       // Handle both string and object token formats
-      const token = typeof response.data.token === 'string'
-        ? response.data.token
-        : (response.data.token as any).accessToken;
-      authService.setStoredToken(token);
+      authService.setStoredToken(accessTokenFrom(response.data.token));
 
       setUser(response.data.user);
       return { error: null };
@@ -124,11 +119,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const signOut = async () => {
+  const endSession = async (scope: Extract<LogoutScope, 'current' | 'all'>) => {
     try {
-      await authService.logout();
+      await authService.logout(scope);
       queryClient.clear();
       setUser(null);
+      return { error: null };
+    } catch (error: any) {
+      queryClient.clear();
+      setUser(null);
+      return { error };
+    }
+  };
+
+  const signOut = (scope: Extract<LogoutScope, 'current' | 'all'> = 'current') => endSession(scope);
+
+  const signOutOthers = async () => {
+    try {
+      await authService.logout('others');
       return { error: null };
     } catch (error: any) {
       return { error };
@@ -143,7 +151,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser,
       signUp,
       signIn,
-      signOut
+      signOut,
+      signOutOthers
     }}>
       {children}
     </AuthContext.Provider>

@@ -5,10 +5,11 @@ import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { MoreHorizontal, MapPin, Calendar, Users, Trophy, Edit, Trash2, Loader2, Navigation, MessageCircle } from 'lucide-react';
-import { GameEvent } from '@/services/games';
+import { GameEvent, isGameOrganiser } from '@/services/games';
 import { format } from 'date-fns';
 import { Link, useNavigate } from 'react-router-dom';
 import { getStorageUrlSafe } from '@/utils/storage';
+import { useAuth } from '@/hooks/useAuth';
 
 interface GameEventCardProps {
   event: GameEvent;
@@ -33,6 +34,7 @@ export function GameEventCard({
 }: GameEventCardProps) {
   const [showActions, setShowActions] = useState(false);
   const navigate = useNavigate();
+  const { user } = useAuth();
 
   const handleJoin = (e?: React.MouseEvent) => {
     e?.stopPropagation();
@@ -61,7 +63,7 @@ export function GameEventCard({
     navigate(`/games/${event.id}`);
   };
 
-  const isOrganizer = event.organiser?.id === 1; // Assuming current user ID is 1
+  const isOrganizer = isGameOrganiser(event, user?.id);
   const canJoin = event.user_participation.can_join;
   const isParticipating = event.user_participation.is_participating;
 
@@ -96,15 +98,14 @@ export function GameEventCard({
             </div>
           </Link>
 
+          {isOrganizer && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="sm" onClick={(e) => e.stopPropagation()}>
+              <Button variant="ghost" size="sm" aria-label="Game actions" onClick={(e) => e.stopPropagation()}>
                 <MoreHorizontal className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              {isOrganizer && (
-                <>
                   <DropdownMenuItem onClick={handleEdit}>
                     <Edit className="h-4 w-4 mr-2" />
                     Edit
@@ -113,10 +114,9 @@ export function GameEventCard({
                     <Trash2 className="h-4 w-4 mr-2" />
                     Delete
                   </DropdownMenuItem>
-                </>
-              )}
             </DropdownMenuContent>
           </DropdownMenu>
+          )}
         </div>
       </CardHeader>
 

@@ -112,6 +112,11 @@ All colors MUST be HSL.
     @apply border-border;
   }
 
+  html, body, #root {
+    overflow-x: hidden;
+    max-width: 100%;
+  }
+
   html {
     @apply bg-background;
     /* Prevent overscroll bounce effect that shows yellow background */

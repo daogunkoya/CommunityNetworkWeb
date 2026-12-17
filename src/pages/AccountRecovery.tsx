@@ -15,6 +15,7 @@ export default function AccountRecovery() {
   const [email, setEmail] = useState(params.get('email') || '');
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
+  const [revokeOthers, setRevokeOthers] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -39,7 +40,7 @@ export default function AccountRecovery() {
     setBusy(true); setError(''); setMessage('');
     try {
       const response = reset
-        ? await accountRecovery.reset(email, params.get('token') || '', password, confirmation)
+        ? await accountRecovery.reset(email, params.get('token') || '', password, confirmation, revokeOthers)
         : resend ? await accountRecovery.resendVerification(email) : await accountRecovery.requestReset(email);
       setMessage(response.data.message);
       setPassword(''); setConfirmation('');
@@ -61,6 +62,10 @@ export default function AccountRecovery() {
           <Input id="new-password" type="password" autoComplete="new-password" minLength={8} required value={password} onChange={e => setPassword(e.target.value)} />
           <Label htmlFor="confirm-password">Confirm password</Label>
           <Input id="confirm-password" type="password" autoComplete="new-password" minLength={8} required value={confirmation} onChange={e => setConfirmation(e.target.value)} />
+          <label className="flex items-start gap-2 text-sm">
+            <input type="checkbox" className="mt-1" checked={revokeOthers} onChange={e => setRevokeOthers(e.target.checked)} />
+            <span>Sign out of all other devices after this password change</span>
+          </label>
         </>}
         <Button type="submit" disabled={busy} className="w-full">{reset ? 'Update password' : 'Send email'}</Button>
       </form>}

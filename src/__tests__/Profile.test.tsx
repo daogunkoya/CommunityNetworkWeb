@@ -64,7 +64,7 @@ describe('Profile Component', () => {
     mockUseAuth.mockReturnValue({
       user: mockUser,
       isLoggedIn: true,
-      signIn: vi.fn(), loading: false, setUser: vi.fn(), signUp: vi.fn(), signOut: vi.fn(),
+      signIn: vi.fn(), loading: false, setUser: vi.fn(), signUp: vi.fn(), signOut: vi.fn(), signOutOthers: vi.fn(),
     });
 
     // Mock toast hook
@@ -90,7 +90,7 @@ describe('Profile Component', () => {
     mockUseAuth.mockReturnValue({
       user: null,
       isLoggedIn: false,
-      signIn: vi.fn(), loading: false, setUser: vi.fn(), signUp: vi.fn(), signOut: vi.fn(),
+      signIn: vi.fn(), loading: false, setUser: vi.fn(), signUp: vi.fn(), signOut: vi.fn(), signOutOthers: vi.fn(),
     });
 
     renderWithProviders(<Profile />);
@@ -241,7 +241,7 @@ describe('Profile Component', () => {
 
     fireEvent.click(screen.getByText('Edit Profile'));
 
-    const fileInput = screen.getByDisplayValue('');
+    const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
     fireEvent.change(fileInput, { target: { files: [file] } });
 
     fireEvent.click(screen.getByText('Save Changes'));

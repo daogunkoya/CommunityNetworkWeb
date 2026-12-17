@@ -1,4 +1,5 @@
 import { api } from './api';
+import { accessTokenFrom, authService } from './auth';
 import type { AuthUser } from '@/types/auth';
 
 export interface Profile extends AuthUser { location?: string; phone?: string; bio?: string; full_name?: string; }
@@ -31,6 +32,39 @@ export interface ProfileResponse {
   };
 }
 
+function profileFrom(payload: any): Profile {
+  const data = payload?.data ?? payload;
+  return data?.user ?? data;
+}
+
+function rememberRotatedToken(payload: any) {
+  const token = payload?.data?.token ?? payload?.token;
+  if (!token) return;
+  try {
+    authService.setStoredToken(accessTokenFrom(token));
+  } catch {
+    // The profile response did not include a replacement token.
+  }
+}
+
+function submittedFieldsMatch(profile: Profile, data: ProfileData): boolean {
+  return (['email', 'location', 'phone'] as const).every(field => data[field] === undefined || profile?.[field] === data[field]);
+}
+
+function postProfile(data: ProfileData) {
+  if (data.profile_picture instanceof File) {
+    const formData = new FormData();
+    Object.entries(data).forEach(([key, value]) => {
+      if (value === undefined || value === null || key === 'profile_picture') return;
+      formData.append(key, typeof value === 'object' ? JSON.stringify(value) : String(value));
+    });
+    formData.append('profile_picture', data.profile_picture);
+    return api.post('/profile', formData);
+  }
+  const body = Object.fromEntries(Object.entries(data).filter(([key, value]) => key !== 'profile_picture' && value !== undefined));
+  return api.post('/profile', body);
+}
+
 export const profileService = {
   async getProfile(): Promise<Profile> {
     try {
@@ -60,34 +94,29 @@ export const profileService = {
   },
 
   async updateProfile(data: ProfileData): Promise<Profile> {
+    const send = () => postProfile(data);
     try {
-      const formData = new FormData();
-      
-      // Add all text fields
-      Object.entries(data).forEach(([key, value]) => {
-        if (value !== undefined && key !== 'profile_picture') {
-          if (typeof value === 'object' && value !== null) {
-            formData.append(key, JSON.stringify(value));
-          } else {
-            formData.append(key, String(value));
-          }
-        }
-      });
-
-      // Add profile picture if provided
-      if (data.profile_picture) {
-        formData.append('profile_picture', data.profile_picture);
-      }
-
-      const response = await api.post('/profile', formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
-      });
-
-      return response.data.data;
+      const response = await send();
+      rememberRotatedToken(response.data);
+      return profileFrom(response.data);
     } catch (error: any) {
-      throw new Error(error.response?.data?.message || 'Failed to update profile');
+      if (error?.response?.status !== 401) {
+        throw new Error(error.response?.data?.message || 'Failed to update profile');
+      }
+      try {
+        const retry = await send();
+        rememberRotatedToken(retry.data);
+        return profileFrom(retry.data);
+      } catch (retryError: any) {
+        try {
+          const probe = await api.get('/profile', { skipAuthReset: true });
+          const profile = profileFrom(probe.data);
+          if (submittedFieldsMatch(profile, data)) return profile;
+        } catch {
+          // The follow-up read failed too; surface the save error below.
+        }
+        throw new Error(retryError.response?.data?.message || 'Failed to update profile');
+      }
     }
   },
 
@@ -95,21 +124,28 @@ export const profileService = {
     current_password: string;
     new_password: string;
     new_password_confirmation: string;
+    revoke_other_sessions?: boolean;
   }): Promise<{ success: boolean; message: string }> {
     try {
       const response = await api.post('/profile/change-password', data);
       return response.data;
     } catch (error: any) {
-      throw new Error('Failed to change password');
+      throw new Error(error.response?.data?.message || 'Failed to change password');
     }
   },
 
   async deleteAccount(): Promise<{ success: boolean; message: string }> {
     try {
       const response = await api.delete('/profile');
+      try {
+        await api.post('/logout/all', { scope: 'all' });
+      } catch {
+        // DELETE /profile must revoke every session even when this call fails.
+      }
+      authService.clearStoredAuth();
       return response.data;
     } catch (error: any) {
-      throw new Error('Failed to delete account');
+      throw new Error(error.response?.data?.message || 'Failed to delete account');
     }
   },
 
