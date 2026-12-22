@@ -62,6 +62,7 @@ export default function GameDetail() {
       toast.success('Joined game');
       queryClient.invalidateQueries({ queryKey: ['game', id] });
       queryClient.invalidateQueries({ queryKey: ['events'] });
+      queryClient.invalidateQueries({ queryKey: ['games'] });
     },
     onError: (e: any) => toast.error(e.message || 'Failed to join game'),
   });
@@ -72,6 +73,7 @@ export default function GameDetail() {
       toast.success('Left game');
       queryClient.invalidateQueries({ queryKey: ['game', id] });
       queryClient.invalidateQueries({ queryKey: ['events'] });
+      queryClient.invalidateQueries({ queryKey: ['games'] });
     },
     onError: (e: any) => toast.error(e.message || 'Failed to leave game'),
   });

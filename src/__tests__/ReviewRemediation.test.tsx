@@ -14,6 +14,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { TopHeader } from '@/components/TopHeader';
+import { Toaster } from '@/components/ui/toaster';
 import { useAuth } from '@/hooks/useAuth';
 import Contact from '@/pages/Contact';
 import { toast } from 'sonner';
@@ -82,7 +83,7 @@ it('withdrawal uses the backend unregister route', async () => {
 });
 
 it('navigation has a labelled account menu and no fabricated notification badge', () => {
-  vi.mocked(useAuth).mockReturnValue({ user: { id: 1, first_name: 'QA', last_name: 'User', email: 'qa@example.com' }, loading: false, isLoggedIn: true, setUser: vi.fn(), signUp: vi.fn(), signIn: vi.fn(), signOut: vi.fn(), signOutOthers: vi.fn() });
+  vi.mocked(useAuth).mockReturnValue({ user: { id: 1, first_name: 'QA', last_name: 'User', email: 'qa@example.com' }, loading: false, isLoggedIn: true, setUser: vi.fn(), signUp: vi.fn(), signIn: vi.fn(), signOut: vi.fn(), signOutLocally: vi.fn(), signOutOthers: vi.fn() });
   render(<MemoryRouter><TopHeader /></MemoryRouter>);
   expect(screen.getByRole('button', { name: 'Account menu' })).toBeInTheDocument();
   expect(screen.queryByText('2')).not.toBeInTheDocument();
@@ -146,11 +147,55 @@ it('signing out of all devices revokes every session', async () => {
   expect(localStorage.getItem('auth_token')).toBeNull();
 });
 
-it('a failed logout keeps the current token so the server session is not left valid in secret', async () => {
-  vi.spyOn(api, 'post').mockRejectedValue(new Error('offline'));
+it('a network or server error keeps the current token', async () => {
+  vi.spyOn(api, 'post').mockRejectedValueOnce(new Error('offline'));
   localStorage.setItem('auth_token', 'current');
   await expect(authService.logout('current')).rejects.toThrow(/still signed in/);
   expect(localStorage.getItem('auth_token')).toBe('current');
+  vi.spyOn(api, 'post').mockRejectedValueOnce(new AxiosError('down', 'ERR', undefined, undefined, { status: 500, statusText: '', headers: {}, config: {} as never, data: {} }));
+  await expect(authService.logout('current')).rejects.toThrow(/still signed in/);
+  expect(localStorage.getItem('auth_token')).toBe('current');
+});
+
+it('a 401 logout clears the local session because the token is already invalid', async () => {
+  vi.spyOn(api, 'post').mockRejectedValue(new AxiosError('Unauthorized', 'ERR', undefined, undefined, { status: 401, statusText: '', headers: {}, config: {} as never, data: {} }));
+  localStorage.setItem('auth_token', 'dead');
+  localStorage.setItem('user', '{}');
+  await authService.logout('current');
+  expect(localStorage.getItem('auth_token')).toBeNull();
+  expect(localStorage.getItem('user')).toBeNull();
+});
+
+it('logout with no stored token clears the local session and does not call the server', async () => {
+  const post = vi.spyOn(api, 'post');
+  localStorage.setItem('user', '{}');
+  await authService.logout('current');
+  expect(post).not.toHaveBeenCalled();
+  expect(localStorage.length).toBe(0);
+});
+
+it('sign out on this device anyway clears the local session', () => {
+  localStorage.setItem('auth_token', 'current');
+  localStorage.setItem('user', '{}');
+  authService.signOutOnThisDevice();
+  expect(localStorage.getItem('auth_token')).toBeNull();
+  expect(localStorage.getItem('user')).toBeNull();
+});
+
+it('offers a local sign-out action when the server cannot revoke the session', async () => {
+  const signOutLocally = vi.fn();
+  vi.mocked(useAuth).mockReturnValue({
+    user: { id: 1, first_name: 'QA', last_name: 'User', email: 'qa@example.com' },
+    loading: false, isLoggedIn: true, setUser: vi.fn(), signUp: vi.fn(), signIn: vi.fn(),
+    signOut: vi.fn().mockResolvedValue({ error: new Error('offline') }),
+    signOutLocally, signOutOthers: vi.fn(),
+  });
+  render(<MemoryRouter><TopHeader /><Toaster /></MemoryRouter>);
+  fireEvent.pointerDown(screen.getByRole('button', { name: 'Account menu' }));
+  fireEvent.click(await screen.findByText('Logout'));
+  const fallback = await screen.findByRole('button', { name: 'Sign out on this device anyway' });
+  fireEvent.click(fallback);
+  expect(signOutLocally).toHaveBeenCalledOnce();
 });
 it('a failed request to end other sessions leaves this session in place', async () => {
   vi.spyOn(api, 'post').mockRejectedValue(new Error('missing'));

@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { MatchGrinderLogo } from './MatchGrinderLogo';
 
 export function Footer() {
-  const currentYear = new Date().getFullYear();
+  const currentYear = 2026;
 
   return (
     <footer className="border-t bg-white dark:bg-gray-900">

@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -10,20 +10,16 @@ import {
   Trophy, 
   MessageSquare, 
   MapPin, 
-  Calendar, 
   Target, 
   Zap, 
-  Star,
   ArrowRight,
   Play,
-  Shield,
   Heart
 } from 'lucide-react';
 
 const LandingPage = () => {
   const navigate = useNavigate();
   const { user, loading } = useAuth();
-  const [isLoginOpen, setIsLoginOpen] = useState(false);
 
   // Redirect to dashboard if user is already authenticated
   useEffect(() => {
@@ -91,13 +87,15 @@ const LandingPage = () => {
       <nav className="bg-white/80 backdrop-blur-md border-b border-slate-200 sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
-            <MatchGrinderLogo size="md" variant="full" />
+            <Link to="/" aria-label="MatchGrinder home">
+              <MatchGrinderLogo size="md" variant="full" />
+            </Link>
             <div className="flex items-center gap-2">
-              <Button variant="ghost" onClick={() => navigate('/signin')}>
-                Sign In
+              <Button variant="ghost" asChild>
+                <Link to="/signin">Sign In</Link>
               </Button>
-              <Button onClick={() => navigate('/register')} className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700">
-                Get Started
+              <Button asChild className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700">
+                <Link to="/register">Get Started</Link>
               </Button>
             </div>
           </div>
@@ -113,8 +111,7 @@ const LandingPage = () => {
               The Ultimate Sports Community Platform
             </Badge>
             <h1 className="text-5xl md:text-7xl font-bold text-slate-900 mb-6">
-              Find Your
-              <span className="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent"> Perfect Match</span>
+              Find local sports players, games and tournaments near you
             </h1>
             <p className="text-xl text-slate-600 mb-8 max-w-3xl mx-auto">
               Connect with local players, join tournaments, and build lasting friendships through your favorite sports. 
@@ -123,20 +120,32 @@ const LandingPage = () => {
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Button 
                 size="lg" 
-                onClick={() => navigate('/register')}
+                asChild
                 className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-lg px-8 py-6"
               >
-                <Play className="h-5 w-5 mr-2" />
-                Start Playing Today
-                <ArrowRight className="h-5 w-5 ml-2" />
+                <Link to="/register">
+                  <Play className="h-5 w-5 mr-2" />
+                  Start Playing Today
+                  <ArrowRight className="h-5 w-5 ml-2" />
+                </Link>
               </Button>
               <Button 
                 variant="outline" 
                 size="lg"
-                onClick={() => navigate('/signin')}
+                asChild
                 className="text-lg px-8 py-6 border-2"
               >
-                Sign In
+                <Link to="/signin">Sign In</Link>
+              </Button>
+              <Button
+                variant="outline"
+                size="lg"
+                asChild
+                className="text-lg px-8 py-6 border-2"
+              >
+                <a href="https://apps.apple.com/gb/app/matchgrinder/id6758661262" rel="noopener noreferrer">
+                  Download on the App Store
+                </a>
               </Button>
             </div>
           </div>
@@ -255,20 +264,22 @@ const LandingPage = () => {
             <Button 
               size="lg" 
               variant="secondary"
-              onClick={() => navigate('/register')}
+              asChild
               className="text-lg px-8 py-6 bg-white text-blue-600 hover:bg-slate-100"
             >
-              <Heart className="h-5 w-5 mr-2" />
-              Join MatchGrinder
-              <ArrowRight className="h-5 w-5 ml-2" />
+              <Link to="/register">
+                <Heart className="h-5 w-5 mr-2" />
+                Join MatchGrinder
+                <ArrowRight className="h-5 w-5 ml-2" />
+              </Link>
             </Button>
             <Button 
               size="lg" 
               variant="outline"
-              onClick={() => navigate('/signin')}
+              asChild
               className="text-lg px-8 py-6 bg-transparent text-white border-white hover:bg-white hover:text-blue-600"
             >
-              Sign in
+              <Link to="/signin">Sign in</Link>
             </Button>
           </div>
         </div>
@@ -280,7 +291,9 @@ const LandingPage = () => {
           <div className="grid md:grid-cols-4 gap-8">
             <div>
               <div className="mb-4">
-                <MatchGrinderLogo size="md" variant="full" />
+                <Link to="/" aria-label="MatchGrinder home">
+                  <MatchGrinderLogo size="md" variant="full" />
+                </Link>
               </div>
               <p className="text-slate-400">
                 Connecting sports enthusiasts and building communities through the love of the game.
@@ -289,53 +302,56 @@ const LandingPage = () => {
             <div>
               <h3 className="font-semibold mb-4">Features</h3>
               <ul className="space-y-2 text-slate-400">
-                <li>Find Players</li>
-                <li>Join Tournaments</li>
-                <li>Community Chat</li>
-                <li>Venue Discovery</li>
+                <li><Link to="/register" className="hover:text-white transition-colors">Find Players</Link></li>
+                <li><Link to="/register" className="hover:text-white transition-colors">Join Tournaments</Link></li>
+                <li><Link to="/register" className="hover:text-white transition-colors">Community Chat</Link></li>
+                <li><Link to="/register" className="hover:text-white transition-colors">Venue Discovery</Link></li>
               </ul>
             </div>
             <div>
               <h3 className="font-semibold mb-4">Support</h3>
               <ul className="space-y-2 text-slate-400">
                 <li>
-                  <button 
-                    onClick={() => navigate('/contact')}
-                    className="hover:text-white transition-colors cursor-pointer"
-                  >
+                  <Link to="/contact" className="hover:text-white transition-colors">
                     Contact Us
-                  </button>
+                  </Link>
                 </li>
                 <li>
-                  <button 
-                    onClick={() => navigate('/privacy')}
-                    className="hover:text-white transition-colors cursor-pointer"
-                  >
+                  <Link to="/privacy" className="hover:text-white transition-colors">
                     Privacy Policy
-                  </button>
+                  </Link>
                 </li>
                 <li>
-                  <button 
-                    onClick={() => navigate('/terms')}
-                    className="hover:text-white transition-colors cursor-pointer"
-                  >
+                  <Link to="/terms" className="hover:text-white transition-colors">
                     Terms of Service
-                  </button>
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/eula" className="hover:text-white transition-colors">
+                    EULA
+                  </Link>
                 </li>
               </ul>
             </div>
             <div>
               <h3 className="font-semibold mb-4">Connect</h3>
               <ul className="space-y-2 text-slate-400">
-                <li>Twitter</li>
-                <li>Instagram</li>
-                <li>Facebook</li>
-                <li>LinkedIn</li>
+                <li>
+                  <a
+                    href="https://apps.apple.com/gb/app/matchgrinder/id6758661262"
+                    className="hover:text-white transition-colors"
+                    rel="noopener noreferrer"
+                  >
+                    iPhone App Store
+                  </a>
+                </li>
+                <li><Link to="/signin" className="hover:text-white transition-colors">Sign In</Link></li>
+                <li><Link to="/register" className="hover:text-white transition-colors">Create account</Link></li>
               </ul>
             </div>
           </div>
           <div className="border-t border-slate-800 mt-8 pt-8 text-center text-slate-400">
-            <p>&copy; {new Date().getFullYear()} MatchGrinder. All rights reserved.</p>
+            <p>&copy; 2026 MatchGrinder. All rights reserved.</p>
           </div>
         </div>
       </footer>

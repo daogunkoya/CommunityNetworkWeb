@@ -13,6 +13,7 @@ import { Badge } from '@/components/ui/badge';
 import { useAuth } from '@/hooks/useAuth';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useToast } from '@/hooks/use-toast';
+import { ToastAction } from '@/components/ui/toast';
 import { cn } from '@/lib/utils';
 import { getAppName } from '@/config/app';
 
@@ -29,7 +30,7 @@ function navIsActive(href: string, pathname: string) {
 }
 
 export function TopHeader() {
-  const { user, signOut } = useAuth();
+  const { user, signOut, signOutLocally } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const { toast } = useToast();
@@ -50,6 +51,17 @@ export function TopHeader() {
       title: 'Still signed in',
       description: 'This device is still signed in because the server did not revoke the session.',
       variant: 'destructive',
+      action: (
+        <ToastAction
+          altText="Sign out on this device anyway"
+          onClick={() => {
+            signOutLocally();
+            toast({ title: 'Signed out on this device', description: 'The local session was cleared.' });
+          }}
+        >
+          Sign out on this device anyway
+        </ToastAction>
+      ),
     });
   };
 

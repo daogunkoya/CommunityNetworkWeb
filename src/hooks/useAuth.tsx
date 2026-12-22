@@ -12,6 +12,7 @@ interface AuthContextType {
   signUp: (email: string, password: string, userData: any) => Promise<{ error: any }>;
   signIn: (email: string, password: string) => Promise<{ error: any }>;
   signOut: (scope?: Extract<LogoutScope, 'current' | 'all'>) => Promise<{ error: any }>;
+  signOutLocally: () => void;
   signOutOthers: () => Promise<{ error: any }>;
 }
 
@@ -131,6 +132,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = (scope: Extract<LogoutScope, 'current' | 'all'> = 'current') => endSession(scope);
 
+  const signOutLocally = () => {
+    authService.signOutOnThisDevice();
+    queryClient.clear();
+    setUser(null);
+  };
+
   const signOutOthers = async () => {
     try {
       await authService.logout('others');
@@ -149,6 +156,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       signUp,
       signIn,
       signOut,
+      signOutLocally,
       signOutOthers
     }}>
       {children}

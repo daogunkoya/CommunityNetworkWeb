@@ -115,22 +115,35 @@ export const authService = {
   },
 
   /**
-   * current: this device only. POST /logout revokes only the access token on this request.
-   * others: every session except this one (POST /logout/others). The API is adding that route.
-   * all: every session, including this one (POST /logout/all).
-   * Local credentials are cleared only after the server accepts a current or all-device logout,
-   * so a failed call does not leave a still-valid token while this browser looks signed out.
+   * current: POST /logout revokes only this device's access token.
+   * others: POST /logout/others revokes every other session.
+   * all: POST /logout/all revokes every session.
+   * A 401 or a missing token means this device is already signed out, so the local session is cleared.
+   * A network error or a 5xx leaves the local session in place.
    */
   async logout(scope: LogoutScope = 'current'): Promise<void> {
     const path = scope === 'all' ? '/logout/all' : scope === 'others' ? '/logout/others' : '/logout';
+    if (scope !== 'others' && !this.getStoredToken()) {
+      this.clearStoredAuth();
+      return;
+    }
     try {
       await api.post(path, { scope });
-    } catch {
+    } catch (error: any) {
+      const status = error?.response?.status;
+      if (scope !== 'others' && status === 401) {
+        this.clearStoredAuth();
+        return;
+      }
       throw new Error(scope === 'others'
         ? 'Other sessions were not ended'
         : 'This device is still signed in because the server did not revoke the session.');
     }
     if (scope !== 'others') this.clearStoredAuth();
+  },
+
+  signOutOnThisDevice(): void {
+    this.clearStoredAuth();
   },
 
   // Personal access tokens are not refreshed. POST /auth/refresh is not implemented.
