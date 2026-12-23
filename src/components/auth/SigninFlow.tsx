@@ -16,7 +16,7 @@ import { authService } from '@/services/auth';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 import { GoogleAuthButton } from './GoogleAuthButton';
-import { clearReturnPath, readReturnPath, signInReason } from '@/lib/returnTo';
+import { clearReturnPath, readReturnPath, registerUrl, signInReason } from '@/lib/returnTo';
 
 interface SigninData {
   email: string;
@@ -150,7 +150,7 @@ export function SigninFlow() {
                 <Button 
                   variant="link" 
                   className="p-0 h-auto"
-                  onClick={() => navigate('/register')}
+                  onClick={() => navigate(registerUrl(returnTo))}
                 >
                   Sign up
                 </Button>
@@ -235,7 +235,7 @@ export function SigninFlow() {
                 <Button 
                   variant="link" 
                   className="p-0 h-auto"
-                  onClick={() => navigate('/register')}
+                  onClick={() => navigate(registerUrl(returnTo))}
                 >
                   Sign up
                 </Button>

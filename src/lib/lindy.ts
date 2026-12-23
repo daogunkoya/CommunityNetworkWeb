@@ -2,6 +2,7 @@ export const LINDY_EMBED_SRC = 'https://api.lindy.ai/api/lindyEmbed/lindyEmbed.j
 
 let scheduled = false;
 let loaded = false;
+let onInteract: (() => void) | null = null;
 
 function keepWidgetClearOfLandingCtas(): void {
   if (typeof window === 'undefined' || window.innerWidth > 640) return;
@@ -32,31 +33,28 @@ function injectLindyScript(): void {
   observer.observe(document.body, { childList: true, subtree: true });
 }
 
-/** Load the chat widget after idle time or the first pointer/keyboard interaction. */
+function detachInteractionListeners(): void {
+  if (!onInteract || typeof window === 'undefined') return;
+  window.removeEventListener('pointerdown', onInteract);
+  window.removeEventListener('keydown', onInteract);
+  onInteract = null;
+}
+
+/** Load the chat widget only after the first pointer or keyboard interaction. */
 export function scheduleLindyWidget(): void {
   if (scheduled || typeof window === 'undefined') return;
   scheduled = true;
 
-  const load = () => injectLindyScript();
-  const onInteract = () => load();
-
+  onInteract = () => {
+    detachInteractionListeners();
+    injectLindyScript();
+  };
   window.addEventListener('pointerdown', onInteract, { once: true, passive: true });
   window.addEventListener('keydown', onInteract, { once: true });
-
-  const startIdle = () => {
-    // Wait until after first paint so the widget does not compete with LCP.
-    window.setTimeout(() => {
-      const idle = (window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number }).requestIdleCallback;
-      if (typeof idle === 'function') idle(load, { timeout: 4000 });
-      else load();
-    }, 3000);
-  };
-
-  if (document.readyState === 'complete') startIdle();
-  else window.addEventListener('load', startIdle, { once: true });
 }
 
 export function resetLindyScheduleForTests(): void {
+  detachInteractionListeners();
   scheduled = false;
   loaded = false;
 }
