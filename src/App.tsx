@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -6,16 +7,6 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { Layout } from "@/components/Layout";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
-import Home from "./pages/Home";
-import Discussion from "./pages/Discussion";
-import Games from "./pages/Games";
-import Tournament from "./pages/Tournament";
-import TournamentDetail from './pages/TournamentDetail';
-import GameDetail from './pages/GameDetail';
-import DiscussionDetail from './pages/DiscussionDetail';
-import Messages from "./pages/Messages";
-import Profile from "./pages/Profile";
-import AdminReports from "./pages/AdminReports";
 import NotFound from "./pages/NotFound";
 import LandingPage from "./pages/LandingPage";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
@@ -26,7 +17,29 @@ import Eula from "./pages/Eula";
 import { RegistrationFlow } from './components/auth/RegistrationFlow';
 import { SigninFlow } from './components/auth/SigninFlow';
 
+const Home = lazy(() => import("./pages/Home"));
+const Discussion = lazy(() => import("./pages/Discussion"));
+const Games = lazy(() => import("./pages/Games"));
+const Tournament = lazy(() => import("./pages/Tournament"));
+const TournamentDetail = lazy(() => import("./pages/TournamentDetail"));
+const GameDetail = lazy(() => import("./pages/GameDetail"));
+const DiscussionDetail = lazy(() => import("./pages/DiscussionDetail"));
+const Messages = lazy(() => import("./pages/Messages"));
+const Profile = lazy(() => import("./pages/Profile"));
+const AdminReports = lazy(() => import("./pages/AdminReports"));
+
 const queryClient = new QueryClient();
+
+function RouteFallback() {
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div className="text-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
+        <p className="text-gray-600">Loading...</p>
+      </div>
+    </div>
+  );
+}
 
 // Component to handle routing based on authentication status
 const AppRoutes = () => {
@@ -34,111 +47,106 @@ const AppRoutes = () => {
 
   // Show loading spinner while checking authentication
   if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading...</p>
-        </div>
-      </div>
-    );
+    return <RouteFallback />;
   }
 
   return (
-    <Routes>
-      {/* Public routes - always accessible */}
-      <Route path="/signin" element={<SigninFlow />} />
-      <Route path="/auth" element={<Navigate to="/signin" replace />} />
-      <Route path="/register" element={<RegistrationFlow />} />
-      <Route path="/privacy" element={<PrivacyPolicy />} />
-      <Route path="/terms" element={<TermsOfService />} />
-      <Route path="/eula" element={<Eula />} />
-      <Route path="/contact" element={<Contact />} />
-      <Route path="/forgot-password" element={<AccountRecovery />} />
-      <Route path="/reset-password" element={<AccountRecovery />} />
-      <Route path="/verify-email" element={<AccountRecovery />} />
-      <Route path="/resend-verification" element={<AccountRecovery />} />
+    <Suspense fallback={<RouteFallback />}>
+      <Routes>
+        {/* Public routes - always accessible */}
+        <Route path="/signin" element={<SigninFlow />} />
+        <Route path="/auth" element={<Navigate to="/signin" replace />} />
+        <Route path="/register" element={<RegistrationFlow />} />
+        <Route path="/privacy" element={<PrivacyPolicy />} />
+        <Route path="/terms" element={<TermsOfService />} />
+        <Route path="/eula" element={<Eula />} />
+        <Route path="/contact" element={<Contact />} />
+        <Route path="/forgot-password" element={<AccountRecovery />} />
+        <Route path="/reset-password" element={<AccountRecovery />} />
+        <Route path="/verify-email" element={<AccountRecovery />} />
+        <Route path="/resend-verification" element={<AccountRecovery />} />
 
-      {/* Landing page - always show for root path */}
-      <Route path="/" element={<LandingPage />} />
+        {/* Landing page - always show for root path */}
+        <Route path="/" element={<LandingPage />} />
 
-      {/* Protected routes - dashboard and app features */}
-      <Route path="/dashboard" element={
-        <ProtectedRoute>
-          <Layout>
-            <Home />
-          </Layout>
-        </ProtectedRoute>
-      } />
-      <Route path="/discussion" element={
-        <ProtectedRoute>
-          <Layout>
-            <Discussion />
-          </Layout>
-        </ProtectedRoute>
-      } />
-      <Route path="/discussion/:id" element={
-        <ProtectedRoute>
-          <Layout>
-            <DiscussionDetail />
-          </Layout>
-        </ProtectedRoute>
-      } />
-      <Route path="/games" element={
-        <ProtectedRoute>
-          <Layout>
-            <Games />
-          </Layout>
-        </ProtectedRoute>
-      } />
-      <Route path="/games/:id" element={
-        <ProtectedRoute>
-          <Layout>
-            <GameDetail />
-          </Layout>
-        </ProtectedRoute>
-      } />
-      <Route path="/tournament" element={
-        <ProtectedRoute>
-          <Layout>
-            <Tournament />
-          </Layout>
-        </ProtectedRoute>
-      } />
-      <Route path="/tournament/:id" element={
-        <ProtectedRoute>
-          <Layout>
-            <TournamentDetail />
-          </Layout>
-        </ProtectedRoute>
-      } />
-      <Route path="/messages" element={
-        <ProtectedRoute>
-          <Layout>
-            <Messages />
-          </Layout>
-        </ProtectedRoute>
-      } />
-      <Route path="/profile" element={
-        <ProtectedRoute>
-          <Layout>
-            <Profile />
-          </Layout>
-        </ProtectedRoute>
-      } />
+        {/* Protected routes - dashboard and app features */}
+        <Route path="/dashboard" element={
+          <ProtectedRoute>
+            <Layout>
+              <Home />
+            </Layout>
+          </ProtectedRoute>
+        } />
+        <Route path="/discussion" element={
+          <ProtectedRoute>
+            <Layout>
+              <Discussion />
+            </Layout>
+          </ProtectedRoute>
+        } />
+        <Route path="/discussion/:id" element={
+          <ProtectedRoute>
+            <Layout>
+              <DiscussionDetail />
+            </Layout>
+          </ProtectedRoute>
+        } />
+        <Route path="/games" element={
+          <ProtectedRoute>
+            <Layout>
+              <Games />
+            </Layout>
+          </ProtectedRoute>
+        } />
+        <Route path="/games/:id" element={
+          <ProtectedRoute>
+            <Layout>
+              <GameDetail />
+            </Layout>
+          </ProtectedRoute>
+        } />
+        <Route path="/tournament" element={
+          <ProtectedRoute>
+            <Layout>
+              <Tournament />
+            </Layout>
+          </ProtectedRoute>
+        } />
+        <Route path="/tournament/:id" element={
+          <ProtectedRoute>
+            <Layout>
+              <TournamentDetail />
+            </Layout>
+          </ProtectedRoute>
+        } />
+        <Route path="/messages" element={
+          <ProtectedRoute>
+            <Layout>
+              <Messages />
+            </Layout>
+          </ProtectedRoute>
+        } />
+        <Route path="/profile" element={
+          <ProtectedRoute>
+            <Layout>
+              <Profile />
+            </Layout>
+          </ProtectedRoute>
+        } />
 
-      {/* Admin Protected Routes */}
-      <Route path="/admin/reports" element={
-        <ProtectedRoute requireAdmin={true}>
-          <Layout>
-            <AdminReports />
-          </Layout>
-        </ProtectedRoute>
-      } />
+        {/* Admin Protected Routes */}
+        <Route path="/admin/reports" element={
+          <ProtectedRoute requireAdmin={true}>
+            <Layout>
+              <AdminReports />
+            </Layout>
+          </ProtectedRoute>
+        } />
 
-      {/* Catch-all route */}
-      <Route path="*" element={<NotFound />} />
-    </Routes>
+        {/* Catch-all route */}
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </Suspense>
   );
 };
 

@@ -2,6 +2,7 @@ import { ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { Loader2 } from 'lucide-react';
+import { signInUrl } from '@/lib/returnTo';
 
 interface ProtectedRouteProps {
   children: ReactNode;
@@ -24,9 +25,10 @@ export function ProtectedRoute({ children, requireAdmin = false }: ProtectedRout
     );
   }
 
-  // Redirect to login if not authenticated
+  // Redirect to login if not authenticated, keeping the original path for after sign-in
   if (!user) {
-    return <Navigate to="/signin" state={{ from: location }} replace />;
+    const from = `${location.pathname}${location.search}`;
+    return <Navigate to={signInUrl(from)} state={{ from: location }} replace />;
   }
 
   // Redirect to dashboard if user exists but lacks admin privileges
@@ -36,4 +38,4 @@ export function ProtectedRoute({ children, requireAdmin = false }: ProtectedRout
 
   // Render children if authenticated
   return <>{children}</>;
-} 
+}

@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useRef } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { accessTokenFrom, authService } from '@/services/auth';
 import { useAuth } from '@/hooks/useAuth';
+import { clearReturnPath, readReturnPath } from '@/lib/returnTo';
 
 interface GoogleAuthButtonProps {
   onSuccess?: (user: any) => void;
@@ -13,7 +14,11 @@ interface GoogleAuthButtonProps {
 
 export function GoogleAuthButton({ onSuccess, onError, className }: GoogleAuthButtonProps) {
   const navigate = useNavigate();
+  const location = useLocation();
   const { setUser } = useAuth();
+  const returnTo = readReturnPath(location.search, (location.state as { from?: { pathname?: string; search?: string } } | null)?.from);
+  const returnToRef = useRef(returnTo);
+  returnToRef.current = returnTo;
   const [isLoading, setIsLoading] = useState(false);
   const [googleInitialized, setGoogleInitialized] = useState(false);
 
@@ -91,8 +96,8 @@ export function GoogleAuthButton({ onSuccess, onError, className }: GoogleAuthBu
         
         toast.success('Welcome back! You have been logged in successfully.');
         
-        // Navigate to dashboard
-      navigate('/dashboard');
+        clearReturnPath();
+      navigate(returnToRef.current, { replace: true });
       
       if (onSuccess) {
         onSuccess(authResult.data.user);

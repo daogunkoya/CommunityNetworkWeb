@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -16,6 +16,7 @@ import { authService } from '@/services/auth';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 import { GoogleAuthButton } from './GoogleAuthButton';
+import { clearReturnPath, readReturnPath, signInReason } from '@/lib/returnTo';
 
 interface SigninData {
   email: string;
@@ -29,7 +30,10 @@ const steps = [
 
 export function SigninFlow() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { signIn, user } = useAuth();
+  const returnTo = readReturnPath(location.search, (location.state as { from?: { pathname?: string; search?: string } } | null)?.from);
+  const needsSignIn = new URLSearchParams(location.search).has('next') || Boolean((location.state as { from?: unknown } | null)?.from);
   const [currentStep, setCurrentStep] = useState(0);
   const [data, setData] = useState<SigninData>({
     email: '',
@@ -54,6 +58,13 @@ export function SigninFlow() {
     }
   };
 
+  useEffect(() => {
+    if (user) {
+      clearReturnPath();
+      navigate(returnTo, { replace: true });
+    }
+  }, [user, navigate, returnTo]);
+
   const handleSignin = async () => {
     if (!data.email || !data.password) {
       toast.error('Please fill in all fields');
@@ -72,7 +83,8 @@ export function SigninFlow() {
       // If no error, the login was successful
       // The user state will be updated by the useAuth hook
       toast.success('Welcome back!');
-      navigate('/dashboard');
+      clearReturnPath();
+      navigate(returnTo, { replace: true });
 
     } catch (error: any) {
       toast.error(error?.message || 'Signin failed');
@@ -97,6 +109,11 @@ export function SigninFlow() {
             <div className="text-center space-y-2">
               <h1 className="text-3xl font-bold">Welcome Back</h1>
               <p className="text-muted-foreground">Sign in to your {getAppName()} account</p>
+              {needsSignIn && (
+                <p className="text-sm text-blue-800 bg-blue-50 border border-blue-100 rounded-md px-3 py-2" role="status">
+                  {signInReason(returnTo)}
+                </p>
+              )}
             </div>
             
             <div className="space-y-4">
