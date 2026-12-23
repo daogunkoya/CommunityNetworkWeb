@@ -13,6 +13,7 @@ const ALLOWED_PATH = [
   /^\/terms\/?$/,
   /^\/eula\/?$/,
   /^\/contact\/?$/,
+  /^\/delete-account\/?$/,
 ];
 
 function decodeRepeatedly(value: string): string | null {
