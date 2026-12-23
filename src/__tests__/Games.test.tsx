@@ -137,7 +137,7 @@ describe('Games Component', () => {
     mockUseAuth.mockReturnValue({
       user: mockUser,
       isLoggedIn: true,
-      signIn: vi.fn(), loading: false, setUser: vi.fn(), signUp: vi.fn(), signOut: vi.fn(),
+      signIn: vi.fn(), loading: false, setUser: vi.fn(), signUp: vi.fn(), signOut: vi.fn(), signOutLocally: vi.fn(), signOutOthers: vi.fn(),
     });
 
     // Mock toast hook
@@ -162,7 +162,7 @@ describe('Games Component', () => {
     mockUseAuth.mockReturnValue({
       user: null,
       isLoggedIn: false,
-      signIn: vi.fn(), loading: false, setUser: vi.fn(), signUp: vi.fn(), signOut: vi.fn(),
+      signIn: vi.fn(), loading: false, setUser: vi.fn(), signUp: vi.fn(), signOut: vi.fn(), signOutLocally: vi.fn(), signOutOthers: vi.fn(),
     });
 
     renderWithProviders(<Games />);

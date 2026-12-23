@@ -49,12 +49,12 @@ export function MatchGrinderLogo({
 
   const LogoText = () => (
     <div className="hidden sm:block">
-      <h1 className={cn(
+      <span className={cn(
         "font-bold text-gray-900 bg-gradient-to-r from-teal-600 to-blue-600 bg-clip-text text-transparent",
         currentSize.text
       )}>
         MatchGrinder
-      </h1>
+      </span>
       <p className="text-xs text-gray-500 font-medium">Connect & Play</p>
     </div>
   );

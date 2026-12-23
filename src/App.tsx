@@ -48,6 +48,7 @@ const AppRoutes = () => {
     <Routes>
       {/* Public routes - always accessible */}
       <Route path="/signin" element={<SigninFlow />} />
+      <Route path="/auth" element={<Navigate to="/signin" replace />} />
       <Route path="/register" element={<RegistrationFlow />} />
       <Route path="/privacy" element={<PrivacyPolicy />} />
       <Route path="/terms" element={<TermsOfService />} />

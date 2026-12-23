@@ -5,6 +5,7 @@ import { Search, MessageSquare, TrendingUp, Filter, Plus, ChevronLeft, ChevronRi
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useNavigate } from 'react-router-dom';
 import { useState, useEffect, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import discussionsService, { type Discussion, type DiscussionFilters } from '@/services/discussions';
@@ -14,6 +15,7 @@ import { CreateDiscussionModal } from '@/components/CreateDiscussionModal';
 
 export default function Discussion() {
   const { isLoggedIn } = useAuth();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [filters, setFilters] = useState<DiscussionFilters>({
     sort: 'latest',
@@ -215,7 +217,7 @@ export default function Discussion() {
             You need to be logged in to view discussions.
           </p>
           <Button 
-            onClick={() => window.location.href = '/auth'}
+            onClick={() => navigate('/signin')}
             className="w-full"
           >
             Go to Login
@@ -396,7 +398,7 @@ export default function Discussion() {
                 {/* Scroll container */}
                 <div
                   ref={topicsScrollerRef}
-                  className="overflow-x-auto scrollbar-neutral"
+                  className="overflow-x-auto scrollbar-neutral max-w-full"
                 >
                   <div className="flex gap-3 pr-2">
                     {trendingTopics.map((topic) => (

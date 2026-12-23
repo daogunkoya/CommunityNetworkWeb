@@ -8,6 +8,11 @@ export interface GameEvent {
   address?: string;
   city?: string;
   borough?: string;
+  state?: string;
+  postal_code?: string;
+  country?: string;
+  latitude?: number | null;
+  longitude?: number | null;
   community?: {
     id: number;
     name: string;
@@ -26,9 +31,11 @@ export interface GameEvent {
   current_participants: number;
   waiting_list_enabled: boolean;
   is_full: boolean;
+  game_type_id?: number;
   organiser: {
     id: number;
     name: string;
+    display_name?: string;
     avatar?: string;
   };
   participants?: Array<{
@@ -47,6 +54,7 @@ export interface GameEvent {
 }
 
 export interface CreateGameEventData {
+  title?: string;
   game_type_id: number;
   location: string;
   address?: string;
@@ -90,6 +98,11 @@ export interface GameEventStats {
     count: number;
     color: string;
   }>;
+}
+
+export function isGameOrganiser(event: { organiser?: { id?: number | string } | null }, userId?: number | string | null): boolean {
+  if (userId == null || event.organiser?.id == null) return false;
+  return Number(event.organiser.id) === Number(userId);
 }
 
 export const gameService = {

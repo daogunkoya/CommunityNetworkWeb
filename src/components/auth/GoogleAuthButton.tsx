@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
-import { authService } from '@/services/auth';
+import { accessTokenFrom, authService } from '@/services/auth';
 import { useAuth } from '@/hooks/useAuth';
 
 interface GoogleAuthButtonProps {
@@ -83,10 +83,7 @@ export function GoogleAuthButton({ onSuccess, onError, className }: GoogleAuthBu
         throw new Error(authResult.message || 'Google authentication failed - invalid response structure');
       }
       
-      const token = typeof authResult.data.token === 'string'
-        ? authResult.data.token
-        : (authResult.data.token as any).accessToken;
-      localStorage.setItem('auth_token', token);
+      localStorage.setItem('auth_token', accessTokenFrom(authResult.data.token));
       localStorage.setItem('user', JSON.stringify(authResult.data.user));
         
         // Update the auth context

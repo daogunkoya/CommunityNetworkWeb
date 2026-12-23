@@ -27,7 +27,7 @@ export default function DiscussionDetail() {
       <div className="container mx-auto px-4 py-8">
         <div className="text-center">
           <h1 className="text-2xl font-bold mb-4">Please log in to view discussion</h1>
-          <Button onClick={() => navigate('/auth')}>Go to Login</Button>
+          <Button onClick={() => navigate('/signin')}>Go to Login</Button>
         </div>
       </div>
     );

@@ -26,8 +26,11 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { Separator } from '@/components/ui/separator';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
 import { useAuth } from '@/hooks/useAuth';
-import { tournamentsService, canRegisterTournament } from '@/services/tournaments';
+import { tournamentsService, canRegisterTournament, canCancelTournament, canDeleteTournament, organiserCanEdit } from '@/services/tournaments';
+import { publicName } from '@/lib/publicName';
 import { EditTournamentModal } from '@/components/EditTournamentModal';
 
 interface TournamentDetailProps {}
@@ -38,6 +41,9 @@ export default function TournamentDetail({}: TournamentDetailProps) {
   const { user, isLoggedIn } = useAuth();
   const queryClient = useQueryClient();
   const [showParticipants, setShowParticipants] = useState(false);
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [cancelReason, setCancelReason] = useState('');
 
   // Fetch tournament details
   const {
@@ -102,6 +108,31 @@ export default function TournamentDetail({}: TournamentDetailProps) {
     },
   });
 
+  const cancelMutation = useMutation({
+    mutationFn: (reason: string) => tournamentsService.cancelTournament(parseInt(id!), reason),
+    onSuccess: (result) => {
+      toast.success(result?.message || 'Tournament cancelled. It stays visible, and registered players are notified by the server.');
+      setCancelOpen(false);
+      setCancelReason('');
+      queryClient.invalidateQueries({ queryKey: ['tournament', id] });
+      queryClient.invalidateQueries({ queryKey: ['tournaments'] });
+    },
+    onError: (error: any) => {
+      toast.error(error.message || 'Failed to cancel tournament');
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: () => tournamentsService.deleteTournament(parseInt(id!)),
+    onSuccess: () => {
+      toast.success('Tournament deleted');
+      navigate('/tournament');
+    },
+    onError: (error: any) => {
+      toast.error(error.message || 'Failed to delete tournament');
+    },
+  });
+
   if (!isLoggedIn) {
     return (
       <div className="container mx-auto px-4 py-8">
@@ -135,9 +166,11 @@ export default function TournamentDetail({}: TournamentDetailProps) {
     );
   }
 
-  const isOrganiser = user?.id === tournament.organiser.id;
+  const isOrganiser = Number(user?.id) === Number(tournament.organiser.id);
   const isAdmin = user?.role === 'admin';
-  const canEdit = isOrganiser && tournament.status === 'draft';
+  const canEdit = organiserCanEdit(tournament, user?.id);
+  const canCancel = canCancelTournament(tournament, user?.id);
+  const canDelete = canDeleteTournament(tournament, user?.id);
   const canApprove = isAdmin && tournament.status === 'pending_approval';
   const isRegistered = tournament.user_participation?.is_registered;
   const canRegister = canRegisterTournament(tournament);
@@ -181,10 +214,13 @@ export default function TournamentDetail({}: TournamentDetailProps) {
           <div className="flex items-center gap-2">
             {getStatusIcon(tournament.status)}
             <Badge variant={tournament.status === 'approved' ? 'default' : 'secondary'}>
-              {tournament.status.replace('_', ' ')}
+              {tournament.status.replace(/_/g, ' ')}
             </Badge>
           </div>
         </div>
+        {tournament.status === 'cancelled' && tournament.cancellation_reason && (
+          <p className="mt-3 text-sm text-red-700">Cancelled: {tournament.cancellation_reason}</p>
+        )}
       </div>
 
       {/* Admin Actions */}
@@ -410,7 +446,7 @@ export default function TournamentDetail({}: TournamentDetailProps) {
                   {tournament.organiser.avatar ? (
                     <img 
                       src={tournament.organiser.avatar} 
-                      alt={tournament.organiser.name}
+                      alt={publicName(tournament.organiser)}
                       className="w-10 h-10 rounded-full object-cover"
                     />
                   ) : (
@@ -418,7 +454,7 @@ export default function TournamentDetail({}: TournamentDetailProps) {
                   )}
                 </div>
                 <div>
-                  <p className="font-medium">{tournament.organiser.name}</p>
+                  <p className="font-medium">{publicName(tournament.organiser)}</p>
                   <p className="text-sm text-gray-600">Tournament Organiser</p>
                 </div>
               </div>
@@ -426,7 +462,7 @@ export default function TournamentDetail({}: TournamentDetailProps) {
           </Card>
 
           {/* Actions */}
-          {canEdit && (
+          {(canEdit || canCancel || canDelete) && (
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
@@ -434,11 +470,63 @@ export default function TournamentDetail({}: TournamentDetailProps) {
                   Actions
                 </CardTitle>
               </CardHeader>
-              <CardContent>
-                <EditTournamentModal tournament={tournament} />
+              <CardContent className="space-y-3">
+                {canEdit && <EditTournamentModal tournament={tournament} />}
+                {isOrganiser && !canEdit && (
+                  <p className="text-sm text-muted-foreground">This tournament is {tournament.status.replace(/_/g, ' ')} and can no longer be edited.</p>
+                )}
+                {canCancel && (
+                  <Button variant="outline" className="w-full" onClick={() => setCancelOpen(true)}>
+                    Cancel tournament
+                  </Button>
+                )}
+                {canDelete && (
+                  <Button variant="destructive" className="w-full" onClick={() => setDeleteOpen(true)}>
+                    Delete tournament
+                  </Button>
+                )}
+                {canCancel && !canDelete && (
+                  <p className="text-xs text-muted-foreground">Other people have joined, so this tournament can be cancelled and stays on record. It cannot be deleted.</p>
+                )}
               </CardContent>
             </Card>
           )}
+
+          <Dialog open={cancelOpen} onOpenChange={setCancelOpen}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Cancel tournament</DialogTitle>
+              </DialogHeader>
+              <div className="space-y-3">
+                <p className="text-sm text-muted-foreground">The tournament stays visible as cancelled. Registered players should be notified. You can add an optional reason.</p>
+                <Label htmlFor="cancel-reason">Reason (optional)</Label>
+                <Textarea id="cancel-reason" value={cancelReason} onChange={e => setCancelReason(e.target.value)} placeholder="Tell registered players why this was cancelled" />
+                <div className="flex justify-end gap-2">
+                  <Button variant="outline" onClick={() => setCancelOpen(false)}>Keep tournament</Button>
+                  <Button disabled={cancelMutation.isPending} onClick={() => cancelMutation.mutate(cancelReason)}>
+                    {cancelMutation.isPending ? 'Cancelling...' : 'Cancel tournament'}
+                  </Button>
+                </div>
+              </div>
+            </DialogContent>
+          </Dialog>
+
+          <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Delete tournament</DialogTitle>
+              </DialogHeader>
+              <div className="space-y-3">
+                <p className="text-sm text-muted-foreground">This permanently removes a draft, or a tournament nobody else has joined. It cannot be undone.</p>
+                <div className="flex justify-end gap-2">
+                  <Button variant="outline" onClick={() => setDeleteOpen(false)}>Keep tournament</Button>
+                  <Button variant="destructive" disabled={deleteMutation.isPending} onClick={() => deleteMutation.mutate()}>
+                    {deleteMutation.isPending ? 'Deleting...' : 'Delete permanently'}
+                  </Button>
+                </div>
+              </div>
+            </DialogContent>
+          </Dialog>
 
           {/* Participants */}
           <Card>
