@@ -21,6 +21,13 @@ vi.mock('@/services/registration', () => ({
 
 const root = resolve(__dirname, '../..');
 
+it('keeps vendor libraries out of a single remaining entry bundle', () => {
+  const vite = readFileSync(resolve(root, 'vite.config.ts'), 'utf8');
+  expect(vite).toContain('query: ["@tanstack/react-query"]');
+  expect(vite).toContain('icons: ["lucide-react"]');
+  expect(vite).toContain('http: ["axios"]');
+});
+
 function Probe({ label }: { label: string }) {
   const location = useLocation();
   return <div>{label} {location.pathname}{location.search}</div>;
