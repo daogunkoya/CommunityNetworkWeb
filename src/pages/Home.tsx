@@ -10,6 +10,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useDashboardStats } from '@/hooks/useDashboardStats';
 import { useDashboardContent } from '@/hooks/useDashboardContent';
+import { formatDateWithYear } from '@/lib/dates';
 import { dashboardService } from '@/services/dashboard';
 import { getAppName, getAppDescription } from '@/config/app';
 
@@ -174,8 +175,8 @@ export default function Home() {
     },
     { 
       icon: Calendar, 
-      value: stats ? stats.events_this_week.toString() : '...', 
-      label: 'Events This Week', 
+      value: stats ? stats.upcoming_events.toString() : '...', 
+      label: 'Upcoming Events', 
       color: 'text-white', 
       bgColor: 'bg-gradient-to-br from-emerald-500 to-emerald-600', 
       description: 'Games and tournaments' 
@@ -342,7 +343,7 @@ export default function Home() {
                   </div>
                   <div className="flex items-center text-sm text-gray-600">
                     <Clock className="h-4 w-4 mr-2" />
-                    {game.date}
+                    {game.starts_at ? formatDateWithYear(game.starts_at) : game.date}
                   </div>
                   <div className="flex items-center text-sm text-gray-600">
                     <Users className="h-4 w-4 mr-2" />

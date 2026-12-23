@@ -9,7 +9,8 @@ import { GameEvent, isGameOrganiser } from '@/services/games';
 import { format } from 'date-fns';
 import { Link, useNavigate } from 'react-router-dom';
 import { publicName } from '@/lib/publicName';
-import { getStorageUrlSafe } from '@/utils/storage';
+import { avatarImageSrc, avatarInitials } from '@/lib/avatars';
+import { formatGameWhen } from '@/lib/dates';
 import { useAuth } from '@/hooks/useAuth';
 
 interface GameEventCardProps {
@@ -77,16 +78,9 @@ export function GameEventCard({
         <div className="flex items-start justify-between">
           <Link to={`/games/${event.id}`} className="flex items-center gap-3 group" onClick={(e) => e.stopPropagation()}>
             <Avatar className="h-10 w-10">
-              <AvatarImage
-                src={event.organiser?.avatar ?
-                  (event.organiser.avatar.startsWith('http') ?
-                    event.organiser.avatar :
-                    getStorageUrlSafe(event.organiser.avatar)
-                  ) : undefined
-                }
-              />
+              <AvatarImage src={avatarImageSrc(event.organiser?.avatar)} />
               <AvatarFallback>
-                {publicName(event.organiser, '').split(' ').map(n => n[0]).join('') || '??'}
+                {avatarInitials(publicName(event.organiser, ''), '??')}
               </AvatarFallback>
             </Avatar>
             <div>
@@ -136,7 +130,7 @@ export function GameEventCard({
           </div>
           <div className="flex items-center gap-1">
             <Calendar className="h-4 w-4" />
-            <span>{event.starts_at_relative}</span>
+            <span>{formatGameWhen(event.starts_at, event.starts_at_relative)}</span>
           </div>
 
         </div>
@@ -196,7 +190,7 @@ export function GameEventCard({
                 )}
               </Button>
             )}
-            {isParticipating && (
+            {isParticipating && !isOrganizer && (
               <Button
                 onClick={(e) => handleLeave(e)}
                 disabled={isLeaving}
@@ -224,15 +218,10 @@ export function GameEventCard({
                 <Avatar key={participant.id} aria-label={participant.name || 'Participant'} className="h-6 w-6">
                   <AvatarImage
                     alt={participant.name || 'Participant'}
-                    src={participant.avatar ?
-                      (participant.avatar.startsWith('http') ?
-                        participant.avatar :
-                        getStorageUrlSafe(participant.avatar)
-                      ) : undefined
-                    }
+                    src={avatarImageSrc(participant.avatar)}
                   />
                   <AvatarFallback className="text-xs">
-                    {participant.name?.split(' ').map(n => n[0]).join('') || '??'}
+                    {avatarInitials(participant.name, '??')}
                   </AvatarFallback>
                 </Avatar>
               ))}

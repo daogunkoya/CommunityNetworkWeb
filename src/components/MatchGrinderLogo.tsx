@@ -5,12 +5,14 @@ interface MatchGrinderLogoProps {
   className?: string;
   size?: 'sm' | 'md' | 'lg';
   variant?: 'icon' | 'full' | 'text-only';
+  tone?: 'light' | 'dark';
 }
 
 export function MatchGrinderLogo({ 
   className, 
   size = 'md', 
-  variant = 'full' 
+  variant = 'full',
+  tone = 'light',
 }: MatchGrinderLogoProps) {
   const sizeClasses = {
     sm: {
@@ -55,7 +57,7 @@ export function MatchGrinderLogo({
       )}>
         MatchGrinder
       </span>
-      <p className="text-xs text-gray-500 font-medium">Connect & Play</p>
+      <p className={cn("text-xs font-medium", tone === 'dark' ? "text-slate-200" : "text-slate-700")}>Connect & Play</p>
     </div>
   );
 

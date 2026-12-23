@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { formatDateWithYear } from '@/lib/dates';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -206,7 +207,7 @@ export default function TournamentDetail({}: TournamentDetailProps) {
               </div>
               <div className="flex items-center gap-1">
                 <Calendar className="h-4 w-4" />
-                <span>{new Date(tournament.starts_at).toLocaleDateString()}</span>
+                <span>{formatDateWithYear(tournament.starts_at)}</span>
               </div>
             </div>
           </div>

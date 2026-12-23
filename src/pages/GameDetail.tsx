@@ -10,7 +10,8 @@ import { gameService, GameEvent, isGameOrganiser } from '@/services/games';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 import { publicName } from '@/lib/publicName';
-import { getStorageUrlSafe } from '@/utils/storage';
+import { avatarImageSrc, avatarInitials } from '@/lib/avatars';
+import { formatGameWhen } from '@/lib/dates';
 import discussionsService, { Discussion } from '@/services/discussions';
 import { PostCard } from '@/components/PostCard';
 import { CreateDiscussionModal } from '@/components/CreateDiscussionModal';
@@ -130,16 +131,9 @@ export default function GameDetail() {
           <div className="flex items-start justify-between">
             <div className="flex items-center gap-3">
               <Avatar className="h-12 w-12">
-                <AvatarImage
-                  src={event.organiser?.avatar ?
-                    (event.organiser.avatar.startsWith('http') ?
-                      event.organiser.avatar :
-                      getStorageUrlSafe(event.organiser.avatar)
-                    ) : undefined
-                  }
-                />
+                <AvatarImage src={avatarImageSrc(event.organiser?.avatar)} />
                 <AvatarFallback>
-                  {publicName(event.organiser, '').split(' ').map(n => n[0]).join('') || '??'}
+                  {avatarInitials(publicName(event.organiser, ''), '??')}
                 </AvatarFallback>
               </Avatar>
               <div>
@@ -158,7 +152,7 @@ export default function GameDetail() {
             </div>
             <div className="flex items-center gap-2">
               <Calendar className="h-4 w-4" />
-              <span>{event.starts_at_relative}</span>
+              <span>{formatGameWhen(event.starts_at, event.starts_at_relative)}</span>
             </div>
             <div className="flex items-center gap-2">
               <Users className="h-4 w-4" />
@@ -213,7 +207,7 @@ export default function GameDetail() {
                 ) : 'Join Game'}
               </Button>
             )}
-            {isParticipating && (
+            {isParticipating && !isGameOrganiser(event, user?.id) && (
               <Button variant="outline" onClick={() => leaveMutation.mutate()} disabled={leaveMutation.isPending}>
                 {leaveMutation.isPending ? (
                   <>
@@ -231,10 +225,8 @@ export default function GameDetail() {
                 {(event.participants ?? []).map((p) => (
                   <div key={p.id} className="flex items-center gap-2 px-2 py-1 rounded border">
                     <Avatar className="h-6 w-6">
-                      <AvatarImage
-                        src={p.avatar ? (p.avatar.startsWith('http') ? p.avatar : getStorageUrlSafe(p.avatar)) : undefined}
-                      />
-                      <AvatarFallback className="text-xs">{p.name?.split(' ').map(n => n[0]).join('') || '??'}</AvatarFallback>
+                      <AvatarImage src={avatarImageSrc(p.avatar)} />
+                      <AvatarFallback className="text-xs">{avatarInitials(p.name, '??')}</AvatarFallback>
                     </Avatar>
                     <span className="text-sm">{p.name || 'Unknown'}</span>
                     {p.is_waiting && <Badge variant="secondary">Waiting</Badge>}

@@ -140,7 +140,7 @@ export function GoogleAuthButton({ onSuccess, onError, className }: GoogleAuthBu
       <Button
         onClick={handleGoogleAuth}
         disabled={isLoading}
-        className="w-full bg-[#4285F4] hover:bg-[#357ABD] text-white"
+        className="w-full bg-[#0B57D0] hover:bg-[#0842A0] text-white"
         variant="outline"
       >
         {isLoading ? (

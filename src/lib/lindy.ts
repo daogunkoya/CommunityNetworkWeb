@@ -3,10 +3,19 @@ export const LINDY_EMBED_SRC = 'https://api.lindy.ai/api/lindyEmbed/lindyEmbed.j
 let scheduled = false;
 let loaded = false;
 
+function keepWidgetClearOfLandingCtas(): void {
+  if (typeof window === 'undefined' || window.innerWidth > 640) return;
+  const nodes = document.querySelectorAll<HTMLElement>('iframe[src*="lindy"], [id*="lindy"], [class*="lindy"]');
+  nodes.forEach(node => {
+    node.style.setProperty('bottom', '5.5rem', 'important');
+  });
+}
+
 function injectLindyScript(): void {
   if (loaded || typeof document === 'undefined') return;
   if (document.querySelector(`script[src="${LINDY_EMBED_SRC}"]`)) {
     loaded = true;
+    keepWidgetClearOfLandingCtas();
     return;
   }
   loaded = true;
@@ -14,7 +23,13 @@ function injectLindyScript(): void {
   script.src = LINDY_EMBED_SRC;
   script.async = true;
   script.crossOrigin = 'use-credentials';
+  script.onload = () => {
+    keepWidgetClearOfLandingCtas();
+    window.setTimeout(keepWidgetClearOfLandingCtas, 1500);
+  };
   document.head.appendChild(script);
+  const observer = new MutationObserver(() => keepWidgetClearOfLandingCtas());
+  observer.observe(document.body, { childList: true, subtree: true });
 }
 
 /** Load the chat widget after idle time or the first pointer/keyboard interaction. */

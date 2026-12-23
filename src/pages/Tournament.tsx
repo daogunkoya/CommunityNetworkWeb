@@ -3,6 +3,8 @@ import React, { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { tournamentsService, canRegisterTournament, type TournamentFilters } from '@/services/tournaments';
+import { featuredTournament } from '@/lib/featuredTournament';
+import { formatDateWithYear } from '@/lib/dates';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -147,6 +149,7 @@ const Tournament = () => {
 
   const tournaments = tournamentsData?.data || [];
   const pagination = tournamentsData?.pagination;
+  const featured = featuredTournament(tournaments);
 
   return (
     <div className="min-h-screen bg-white">
@@ -271,15 +274,15 @@ const Tournament = () => {
       )}
 
       {/* Featured Tournament */}
-      {tournaments.length > 0 && (
+      {featured && (
         <div className="mb-8">
           <h2 className="text-2xl font-bold text-gray-900 mb-4">Featured Tournament</h2>
           <Card className="bg-gradient-to-r from-blue-50 to-purple-50 border-blue-200">
             <CardHeader>
               <div className="flex items-center justify-between">
                 <div>
-                  <CardTitle className="text-2xl">{tournaments[0].name}</CardTitle>
-                  <CardDescription className="text-lg">{tournaments[0].description}</CardDescription>
+                  <CardTitle className="text-2xl">{featured.name}</CardTitle>
+                  <CardDescription className="text-lg">{featured.description}</CardDescription>
                 </div>
                 <Badge className="bg-blue-600 text-white px-3 py-1">
                   <Trophy className="h-4 w-4 mr-1" />
@@ -291,38 +294,38 @@ const Tournament = () => {
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
                 <div className="flex items-center">
                   <MapPin className="h-4 w-4 text-gray-500 mr-2" />
-                  <span className="text-sm text-gray-600">{tournaments[0].location}</span>
+                  <span className="text-sm text-gray-600">{featured.location}</span>
                 </div>
                 <div className="flex items-center">
                   <Calendar className="h-4 w-4 text-gray-500 mr-2" />
-                  <span className="text-sm text-gray-600">{new Date(tournaments[0].starts_at).toLocaleDateString()}</span>
+                  <span className="text-sm text-gray-600">{formatDateWithYear(featured.starts_at)}</span>
                 </div>
                 <div className="flex items-center">
                   <Users className="h-4 w-4 text-gray-500 mr-2" />
-                  <span className="text-sm text-gray-600">{tournaments[0].current_participants}/{tournaments[0].max_participants}</span>
+                  <span className="text-sm text-gray-600">{featured.current_participants}/{featured.max_participants}</span>
                 </div>
                 <div className="flex items-center">
                   <DollarSign className="h-4 w-4 text-gray-500 mr-2" />
-                  <span className="text-sm text-gray-600">£{tournaments[0].entry_fee}</span>
+                  <span className="text-sm text-gray-600">£{featured.entry_fee}</span>
                 </div>
               </div>
               <div className="flex gap-2">
-                {tournaments[0].user_participation.is_registered ? (
+                {featured.user_participation.is_registered ? (
                   <Button 
                     variant="outline" 
-                    onClick={() => handleUnregister(tournaments[0].id)}
+                    onClick={() => handleUnregister(featured.id)}
                   >
                     Unregister
                   </Button>
                 ) : (
                   <Button 
-                    onClick={() => handleRegister(tournaments[0].id)}
-                    disabled={!canRegisterTournament(tournaments[0])}
+                    onClick={() => handleRegister(featured.id)}
+                    disabled={!canRegisterTournament(featured)}
                   >
                     Register Now
                   </Button>
                 )}
-                <Button variant="outline" onClick={() => navigate(`/tournament/${tournaments[0].id}`)}>View Details</Button>
+                <Button variant="outline" onClick={() => navigate(`/tournament/${featured.id}`)}>View Details</Button>
               </div>
             </CardContent>
           </Card>
@@ -384,7 +387,7 @@ const Tournament = () => {
                     </div>
                     <div className="flex items-center text-sm text-gray-600">
                       <Calendar className="h-4 w-4 mr-2" />
-                      {new Date(tournament.starts_at).toLocaleDateString()}
+                      {formatDateWithYear(tournament.starts_at)}
                     </div>
                     <div className="flex items-center text-sm text-gray-600">
                       <Users className="h-4 w-4 mr-2" />
