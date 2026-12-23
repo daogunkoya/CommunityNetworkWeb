@@ -60,6 +60,7 @@ it('surfaces the API date-of-birth requirement for a new Google account', async 
 it('still renders Continue with Google and keeps delete-account in nginx, sitemap, and canonicals', () => {
   render(<MemoryRouter><GoogleAuthButton /></MemoryRouter>);
   expect(screen.getByRole('button', { name: /Continue with Google/i })).toBeEnabled();
+  expect(document.getElementById('google-signin-button')).not.toBeNull();
   expect(canonicalUrlForPath('/delete-account')).toBe('https://matchgrinder.com/delete-account');
   expect(readFileSync(resolve(root, 'deploy/nginx/matchgrinder.conf'), 'utf8')).toContain('delete-account');
   expect(readFileSync(resolve(root, 'public/sitemap.xml'), 'utf8')).toContain('https://matchgrinder.com/delete-account');
