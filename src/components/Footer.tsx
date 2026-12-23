@@ -36,6 +36,12 @@ export function Footer() {
             >
               Contact
             </Link>
+            <Link
+              to="/delete-account"
+              className="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors"
+            >
+              Delete account
+            </Link>
           </nav>
         </div>
       </div>

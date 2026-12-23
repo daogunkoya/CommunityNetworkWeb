@@ -28,6 +28,7 @@ const DiscussionDetail = lazy(() => import("./pages/DiscussionDetail"));
 const Messages = lazy(() => import("./pages/Messages"));
 const Profile = lazy(() => import("./pages/Profile"));
 const AdminReports = lazy(() => import("./pages/AdminReports"));
+const DeleteAccount = lazy(() => import("./pages/DeleteAccount"));
 
 const queryClient = new QueryClient();
 
@@ -62,6 +63,7 @@ const AppRoutes = () => {
         <Route path="/terms" element={<TermsOfService />} />
         <Route path="/eula" element={<Eula />} />
         <Route path="/contact" element={<Contact />} />
+        <Route path="/delete-account" element={<DeleteAccount />} />
         <Route path="/forgot-password" element={<AccountRecovery />} />
         <Route path="/reset-password" element={<AccountRecovery />} />
         <Route path="/verify-email" element={<AccountRecovery />} />

@@ -331,6 +331,11 @@ const LandingPage = () => {
                     EULA
                   </Link>
                 </li>
+                <li>
+                  <Link to="/delete-account" className="hover:text-white transition-colors">
+                    Delete account
+                  </Link>
+                </li>
               </ul>
             </div>
             <div>

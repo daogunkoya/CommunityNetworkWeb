@@ -235,7 +235,7 @@ const PrivacyPolicy = () => {
             <ul className="list-disc list-inside space-y-2 text-gray-700 dark:text-gray-300 ml-4">
               <li><strong>Access:</strong> Request access to your personal information</li>
               <li><strong>Correction:</strong> Update or correct your personal information through your profile settings</li>
-              <li><strong>Deletion:</strong> Request deletion of your account and associated data</li>
+              <li><strong>Deletion:</strong> Request deletion of your account and associated data at <a href="/delete-account" className="text-blue-600 hover:underline">https://matchgrinder.com/delete-account</a></li>
               <li><strong>Data Portability:</strong> Request a copy of your data in a portable format</li>
               <li><strong>Opt-Out:</strong> Opt out of marketing communications and certain data processing activities</li>
               <li><strong>Location Controls:</strong> Control location sharing through device settings or app preferences</li>
