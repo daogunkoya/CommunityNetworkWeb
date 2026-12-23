@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { vi } from 'vitest';
 import { GoogleAuthButton } from '@/components/auth/GoogleAuthButton';
@@ -55,6 +55,31 @@ it('surfaces the API date-of-birth requirement for a new Google account', async 
   await expect(authService.socialAuth({ provider: 'google', token: 'test-id-token', userData: { id: 'google-id', email: 'qa@example.com', name: 'QA User' } }))
     .rejects.toMatchObject({ requiresDateOfBirth: true, message: 'Date of birth is required to create an account.' });
   expect(new SocialAuthError('x', { requiresDateOfBirth: true }).requiresDateOfBirth).toBe(true);
+});
+
+it('lets a new Google sign-up leave the date-of-birth step', async () => {
+  let callback: ((response: { credential: string }) => void) | undefined;
+  (window as any).google = {
+    accounts: {
+      id: {
+        initialize: (options: { callback: (response: { credential: string }) => void }) => {
+          callback = options.callback;
+        },
+        prompt: vi.fn(),
+      },
+    },
+  };
+  vi.spyOn(authService, 'socialAuth').mockRejectedValue(new SocialAuthError('Date of birth is required to create an account.', { requiresDateOfBirth: true }));
+  const credential = `aaa.${btoa(JSON.stringify({ email: 'new@example.com', given_name: 'New', family_name: 'User', sub: 'google-new' }))}.bbb`;
+  render(<MemoryRouter><GoogleAuthButton /></MemoryRouter>);
+  await waitFor(() => expect(callback).toBeTypeOf('function'));
+  await act(async () => {
+    await callback?.({ credential });
+  });
+  expect(await screen.findByLabelText('Date of birth')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+  expect(screen.getByRole('button', { name: /Continue with Google/i })).toBeInTheDocument();
+  expect(screen.queryByLabelText('Date of birth')).not.toBeInTheDocument();
 });
 
 it('still renders Continue with Google and keeps delete-account in nginx, sitemap, and canonicals', () => {

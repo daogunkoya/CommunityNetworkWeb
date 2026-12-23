@@ -3,6 +3,17 @@ export const LINDY_EMBED_SRC = 'https://api.lindy.ai/api/lindyEmbed/lindyEmbed.j
 let scheduled = false;
 let loaded = false;
 let onInteract: (() => void) | null = null;
+let observer: MutationObserver | null = null;
+let disconnectTimer: number | null = null;
+
+function disconnectLindyObserver(): void {
+  observer?.disconnect();
+  observer = null;
+  if (disconnectTimer != null && typeof window !== 'undefined') {
+    window.clearTimeout(disconnectTimer);
+    disconnectTimer = null;
+  }
+}
 
 function keepWidgetClearOfLandingCtas(): void {
   if (typeof window === 'undefined' || window.innerWidth > 640) return;
@@ -29,8 +40,14 @@ function injectLindyScript(): void {
     window.setTimeout(keepWidgetClearOfLandingCtas, 1500);
   };
   document.head.appendChild(script);
-  const observer = new MutationObserver(() => keepWidgetClearOfLandingCtas());
+  observer = new MutationObserver(() => {
+    keepWidgetClearOfLandingCtas();
+    if (document.querySelector('iframe[src*="lindy"], [id*="lindy"], [class*="lindy"]')) {
+      disconnectLindyObserver();
+    }
+  });
   observer.observe(document.body, { childList: true, subtree: true });
+  disconnectTimer = window.setTimeout(disconnectLindyObserver, 5000);
 }
 
 function detachInteractionListeners(): void {
@@ -55,6 +72,7 @@ export function scheduleLindyWidget(): void {
 
 export function resetLindyScheduleForTests(): void {
   detachInteractionListeners();
+  disconnectLindyObserver();
   scheduled = false;
   loaded = false;
 }

@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { MoreHorizontal, MapPin, Calendar, Users, Trophy, Edit, Trash2, Loader2, Navigation, MessageCircle } from 'lucide-react';
-import { GameEvent, isGameOrganiser } from '@/services/games';
+import { GameEvent, isGameCancelled, isGameOrganiser } from '@/services/games';
 import { format } from 'date-fns';
 import { Link, useNavigate } from 'react-router-dom';
 import { publicName } from '@/lib/publicName';
@@ -66,8 +66,9 @@ export function GameEventCard({
   };
 
   const isOrganizer = isGameOrganiser(event, user?.id);
-  const canJoin = event.user_participation.can_join;
-  const isParticipating = event.user_participation.is_participating;
+  const cancelled = isGameCancelled(event);
+  const canJoin = event.user_participation.can_join && !cancelled;
+  const isParticipating = event.user_participation.is_participating && !cancelled;
 
   return (
     <Card
@@ -93,7 +94,7 @@ export function GameEventCard({
             </div>
           </Link>
 
-          {isOrganizer && (
+          {isOrganizer && !cancelled && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="sm" aria-label="Game actions" onClick={(e) => e.stopPropagation()}>
@@ -151,6 +152,7 @@ export function GameEventCard({
             <Badge variant={event.skill_level === 1 ? "secondary" : event.skill_level === 2 ? "default" : "destructive"}>
               {event.skill_level_label}
             </Badge>
+            {cancelled && <Badge variant="destructive">Cancelled</Badge>}
             {event.venue_booked && (
               <Badge variant="outline">Venue Booked</Badge>
             )}

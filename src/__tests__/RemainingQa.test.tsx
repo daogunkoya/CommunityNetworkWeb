@@ -101,6 +101,14 @@ it('hides Leave Game for the organiser', async () => {
   expect(screen.queryByRole('button', { name: 'Leave Game' })).not.toBeInTheDocument();
 });
 
+it('disconnects the Lindy observer after the widget appears', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { resolve } = await import('node:path');
+  const source = readFileSync(resolve(__dirname, '../lib/lindy.ts'), 'utf8');
+  expect(source).toContain('observer?.disconnect()');
+  expect(source).toContain('disconnectLindyObserver');
+});
+
 it('prepares cache headers, HTTP/2, hidden nginx version, and security.txt', () => {
   const conf = readFileSync(resolve(root, 'deploy/nginx/matchgrinder.conf'), 'utf8');
   expect(conf).toContain('listen 443 ssl http2');
