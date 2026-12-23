@@ -21,11 +21,12 @@ vi.mock('@/services/registration', () => ({
 
 const root = resolve(__dirname, '../..');
 
-it('keeps vendor libraries out of a single remaining entry bundle', () => {
+it('does not modulepreload extra vendor chunks on the landing entry', () => {
   const vite = readFileSync(resolve(root, 'vite.config.ts'), 'utf8');
-  expect(vite).toContain('query: ["@tanstack/react-query"]');
-  expect(vite).toContain('icons: ["lucide-react"]');
-  expect(vite).toContain('http: ["axios"]');
+  expect(vite).toContain('react: ["react", "react-dom", "react-router-dom"]');
+  expect(vite).not.toContain('query: ["@tanstack/react-query"]');
+  expect(vite).not.toContain('icons: ["lucide-react"]');
+  expect(vite).not.toContain('http: ["axios"]');
 });
 
 function Probe({ label }: { label: string }) {
