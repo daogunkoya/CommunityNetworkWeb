@@ -9,7 +9,12 @@ const root = resolve(__dirname, '../..');
 it('aligns the privacy policy with the services the apps actually use', () => {
   render(<MemoryRouter><PrivacyPolicy /></MemoryRouter>);
   expect(screen.getByText('Last updated: December 23, 2026')).toBeInTheDocument();
-  expect(screen.getByText(/children under 13/i)).toBeInTheDocument();
+  expect(screen.getAllByText(/children under 13/i).length).toBeGreaterThan(0);
+  expect(screen.getByText(/required to create an account, including a new Google account/i)).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'https://matchgrinder.com/delete-account' })).toHaveAttribute('href', '/delete-account');
+  expect(screen.getByText(/cancelled and kept/i)).toBeInTheDocument();
+  expect(screen.getByText(/does not define a separate retention period/i)).toBeInTheDocument();
+  expect(screen.getByText(/new Google sign-up require a date of birth of at least 13/i)).toBeInTheDocument();
   expect(screen.queryByText(/under the age of 10/i)).not.toBeInTheDocument();
   expect(screen.getAllByText(/Google Identity Services/i).length).toBeGreaterThan(0);
   expect(screen.getAllByText(/Sign in with Apple/i).length).toBeGreaterThan(0);

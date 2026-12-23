@@ -61,7 +61,7 @@ const PrivacyPolicy = () => {
             <ul className="list-disc list-inside space-y-2 text-gray-700 dark:text-gray-300 ml-4">
               <li>Name (first name and last name)</li>
               <li>Email address</li>
-              <li>Date of birth</li>
+              <li>Date of birth, which is required to create an account, including a new Google account</li>
               <li>Gender (optional)</li>
               <li>Profile picture (optional)</li>
               <li>Biographical information (bio)</li>
@@ -239,12 +239,15 @@ const PrivacyPolicy = () => {
             <ul className="list-disc list-inside space-y-2 text-gray-700 dark:text-gray-300 ml-4">
               <li><strong>Access:</strong> Request access to your personal information</li>
               <li><strong>Correction:</strong> Update or correct your personal information through your profile settings</li>
-              <li><strong>Deletion:</strong> Delete your account from your profile, or contact us to request deletion of your account and associated data</li>
+              <li><strong>Deletion:</strong> Request deletion of your account and associated data at <a href="/delete-account" className="text-blue-600 hover:underline">https://matchgrinder.com/delete-account</a></li>
               <li><strong>Data Portability:</strong> Request a copy of your data in a portable format</li>
               <li><strong>Opt-Out:</strong> Opt out of marketing communications and certain data processing activities</li>
               <li><strong>Location Controls:</strong> Update or remove location details stored on your profile</li>
               <li><strong>Notifications:</strong> Choose whether the mobile apps may send push notifications</li>
             </ul>
+            <p className="text-gray-700 dark:text-gray-300 leading-relaxed mt-4">
+              When an account is deleted, the account and its sessions are removed. Games and tournaments that nobody else joined, and draft tournaments, are deleted. If other people joined a game or a published tournament, that event is cancelled and kept, those participants are notified, and the organiser is reassigned to another participant. The application code does not define a separate retention period for those cancelled events.
+            </p>
             <p className="text-gray-700 dark:text-gray-300 leading-relaxed mt-4">
               To exercise these rights, please contact us using the information provided in the "Contact Us" section below.
             </p>
@@ -256,7 +259,7 @@ const PrivacyPolicy = () => {
               Children's Privacy
             </h2>
             <p className="text-gray-700 dark:text-gray-300 leading-relaxed">
-              Our Service is not intended for children under the age of 13 (or the minimum age required in your jurisdiction). We do not knowingly collect personal information from children under 13. If you are a parent or guardian and believe your child has provided us with personal information, please contact us immediately. If we become aware that we have collected personal information from a child under 13, we will take steps to delete such information.
+              Our Service is not intended for children under the age of 13 (or the minimum age required in your jurisdiction). Email registration and new Google sign-up require a date of birth of at least 13. Apple sign-up, if offered, uses the same 13+ check. Existing Google users can still sign in if their account has no stored date of birth. We do not knowingly collect personal information from children under 13. If you are a parent or guardian and believe your child has provided us with personal information, please contact us immediately. If we become aware that we have collected personal information from a child under 13, we will take steps to delete such information.
             </p>
           </section>
 
