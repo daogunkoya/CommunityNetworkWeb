@@ -31,6 +31,7 @@ export function GoogleAuthButton({ onSuccess, onError, className }: GoogleAuthBu
   } | null>(null);
   const [dateOfBirth, setDateOfBirth] = useState('');
   const [dateError, setDateError] = useState<string | null>(null);
+  const googleButtonRef = useRef<HTMLDivElement>(null);
 
   // Initialize Google Identity Services
   useEffect(() => {
@@ -154,9 +155,14 @@ export function GoogleAuthButton({ onSuccess, onError, className }: GoogleAuthBu
       // Trigger Google One Tap or Sign-In
       window.google.accounts.id.prompt((notification: any) => {
         if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
-          // Fallback to manual sign-in
+          const host = googleButtonRef.current;
+          if (!host) {
+            toast.error('Google sign-in is unavailable. Please try again shortly.');
+            return;
+          }
+          host.replaceChildren();
           window.google.accounts.id.renderButton(
-            document.getElementById('google-signin-button') || document.body,
+            host,
             { theme: 'outline', size: 'large', text: 'signin_with' }
           );
         }
@@ -226,6 +232,7 @@ export function GoogleAuthButton({ onSuccess, onError, className }: GoogleAuthBu
           </>
         )}
       </Button>
+      <div id="google-signin-button" ref={googleButtonRef} className="mt-2 flex justify-center" />
     </div>
   );
 }
