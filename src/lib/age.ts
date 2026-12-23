@@ -17,5 +17,8 @@ export function isAtLeastMinimumAge(dateOfBirth: string, now = new Date()): bool
 
 export function maximumDateOfBirthForMinimumAge(now = new Date()): string {
   const latest = new Date(now.getFullYear() - MINIMUM_AGE, now.getMonth(), now.getDate());
-  return latest.toISOString().split('T')[0];
+  const year = latest.getFullYear();
+  const month = String(latest.getMonth() + 1).padStart(2, '0');
+  const day = String(latest.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
 }

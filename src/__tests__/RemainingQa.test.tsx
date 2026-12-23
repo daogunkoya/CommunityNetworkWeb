@@ -41,7 +41,8 @@ it('keeps Google sign-in available and uses a darker accessible button colour', 
 it('rejects under-13 dates of birth and keeps the minimum age at 13', () => {
   expect(isAtLeastMinimumAge('2016-12-23', new Date('2026-12-23'))).toBe(false);
   expect(isAtLeastMinimumAge('2013-12-23', new Date('2026-12-23'))).toBe(true);
-  expect(maximumDateOfBirthForMinimumAge(new Date('2026-12-23'))).toBe('2013-12-23');
+  expect(maximumDateOfBirthForMinimumAge(new Date(2026, 11, 23))).toBe('2013-12-23');
+  expect(maximumDateOfBirthForMinimumAge(new Date(2026, 0, 1, 0, 30))).toBe('2013-01-01');
   const terms = readFileSync(resolve(root, 'src/pages/TermsOfService.tsx'), 'utf8');
   expect(terms).toContain('at least 13 years old');
 });

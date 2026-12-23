@@ -8,6 +8,7 @@ const PUBLIC_CANONICAL_PATHS = new Set([
   '/terms',
   '/eula',
   '/contact',
+  '/delete-account',
   '/forgot-password',
   '/reset-password',
   '/verify-email',

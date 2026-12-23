@@ -4,7 +4,8 @@ import {
   LoginCredentials, 
   RegisterData, 
   AuthUser, 
-  SocialAuthData 
+  SocialAuthData,
+  SocialAuthError,
 } from '@/types/auth';
 import { getBrowserInfo } from '@/utils/mobileSafari';
 import { logNetworkDiagnostics } from '@/utils/networkUtils';
@@ -93,24 +94,32 @@ export const authService = {
 
   async socialAuth(data: SocialAuthData): Promise<AuthResponse> {
     try {
+      const credentials: Record<string, unknown> = {
+        access_token: data.token,
+        provider_id: data.userData.id,
+        profile: {
+          email: data.userData.email,
+          first_name: data.userData.name.split(' ')[0],
+          last_name: data.userData.name.split(' ').slice(1).join(' '),
+        },
+      };
+      if (data.dateOfBirth) {
+        credentials.date_of_birth = data.dateOfBirth;
+      }
       const response = await api.post('/auth', {
         auth_type: 2,
-        credentials: {
-          access_token: data.token,
-          provider_id: data.userData.id,
-          profile: {
-            email: data.userData.email,
-            first_name: data.userData.name.split(' ')[0],
-            last_name: data.userData.name.split(' ').slice(1).join(' '),
-          }
-        }
+        credentials,
       });
       
       // Log the response to help debug structure
       
       return response.data;
     } catch (error: any) {
-      throw new Error(error.response?.data?.message || 'Social authentication failed');
+      const payload = error.response?.data;
+      throw new SocialAuthError(payload?.message || 'Social authentication failed', {
+        requiresDateOfBirth: Boolean(payload?.requires_date_of_birth),
+        status: error.response?.status,
+      });
     }
   },
 
