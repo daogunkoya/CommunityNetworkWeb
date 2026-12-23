@@ -72,13 +72,14 @@ const DeleteAccount = () => {
                   <li>Sports interests and skill levels stored on the account</li>
                   <li>Every signed-in session for that account</li>
                   <li>Messages, device tokens, and other records that the service removes with the account</li>
+                  <li>Games and tournaments that nobody else joined, and tournaments that are still drafts</li>
                 </ul>
               </section>
 
               <section>
-                <h2 className="text-2xl font-semibold text-gray-900 mb-3">What may be kept</h2>
+                <h2 className="text-2xl font-semibold text-gray-900 mb-3">What is kept</h2>
                 <p className="text-gray-700 leading-relaxed">
-                  We may keep records we are required to keep for legal, security, or fraud-prevention reasons. Copies in routine backups are overwritten on the backup cycle. Content that other people still need, such as a shared game or discussion, may remain without your account attached if the service cannot remove it with the account.
+                  If other people joined a game or a published tournament, that event is cancelled and the record is kept. Those participants are notified, and the organiser is reassigned to another participant. The account itself is then deleted and every session is revoked. Records required for legal, security, or fraud-prevention reasons may also be kept. MatchGrinder does not define a separate retention period in the application code.
                 </p>
               </section>
 
