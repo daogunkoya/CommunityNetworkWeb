@@ -39,6 +39,7 @@ it('lists the public indexable routes in the sitemap and robots file', () => {
   }
   expect(sitemap).not.toContain('https://matchgrinder.com/signin');
   expect(sitemap).not.toContain('https://matchgrinder.com/register');
+  expect(sitemap).toContain('https://matchgrinder.com/delete-account');
   expect(robots).toContain('Sitemap: https://matchgrinder.com/sitemap.xml');
 });
 
