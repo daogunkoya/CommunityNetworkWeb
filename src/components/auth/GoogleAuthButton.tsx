@@ -193,6 +193,18 @@ export function GoogleAuthButton({ onSuccess, onError, className }: GoogleAuthBu
           <Button className="w-full" onClick={submitGoogleDateOfBirth} disabled={isLoading}>
             {isLoading ? 'Creating account...' : 'Continue with Google'}
           </Button>
+          <Button
+            className="w-full"
+            variant="outline"
+            disabled={isLoading}
+            onClick={() => {
+              setPendingGoogle(null);
+              setDateOfBirth('');
+              setDateError(null);
+            }}
+          >
+            Back
+          </Button>
         </div>
       </div>
     );

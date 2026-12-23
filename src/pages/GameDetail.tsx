@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Loader2, MapPin, Calendar, Users, Trophy, MessageSquare, Plus } from 'lucide-react';
-import { gameService, GameEvent, isGameOrganiser } from '@/services/games';
+import { gameService, GameEvent, isGameCancelled, isGameOrganiser } from '@/services/games';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 import { publicName } from '@/lib/publicName';
@@ -118,7 +118,8 @@ export default function GameDetail() {
     can_join: false,
   };
   const isParticipating = !!userParticipation.is_participating;
-  const canJoin = !!userParticipation.can_join;
+  const cancelled = isGameCancelled(event);
+  const canJoin = !!userParticipation.can_join && !cancelled;
 
   return (
     <div className="container mx-auto px-4 py-8">
@@ -141,10 +142,18 @@ export default function GameDetail() {
                 <p className="text-sm text-muted-foreground">Organized by {publicName(event.organiser)}</p>
               </div>
             </div>
-            <Badge className="text-white" variant="default">{event.sport}</Badge>
+            <div className="flex items-center gap-2">
+              {cancelled && <Badge variant="destructive">Cancelled</Badge>}
+              <Badge className="text-white" variant="default">{event.sport}</Badge>
+            </div>
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
+          {cancelled && (
+            <p role="status" className="text-sm text-red-700">
+              This game was cancelled{event.cancellation_reason ? `: ${event.cancellation_reason}` : '.'}
+            </p>
+          )}
           <div className="flex flex-wrap items-center gap-4 text-muted-foreground">
             <div className="flex items-center gap-2">
               <MapPin className="h-4 w-4" />
@@ -177,7 +186,7 @@ export default function GameDetail() {
           )}
 
           <div className="flex flex-wrap gap-2">
-            {isGameOrganiser(event, user?.id) && (
+            {isGameOrganiser(event, user?.id) && !cancelled && (
               <>
                 <Button variant="outline" onClick={() => setIsEditing(true)}>Edit</Button>
                 <Button
@@ -207,7 +216,7 @@ export default function GameDetail() {
                 ) : 'Join Game'}
               </Button>
             )}
-            {isParticipating && !isGameOrganiser(event, user?.id) && (
+            {isParticipating && !cancelled && !isGameOrganiser(event, user?.id) && (
               <Button variant="outline" onClick={() => leaveMutation.mutate()} disabled={leaveMutation.isPending}>
                 {leaveMutation.isPending ? (
                   <>
