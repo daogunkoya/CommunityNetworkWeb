@@ -12,7 +12,6 @@ import LandingPage from "./pages/LandingPage";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
 import TermsOfService from "./pages/TermsOfService";
 import Contact from "./pages/Contact";
-import DeleteAccount from "./pages/DeleteAccount";
 import AccountRecovery from './pages/AccountRecovery';
 import Eula from "./pages/Eula";
 import { RegistrationFlow } from './components/auth/RegistrationFlow';
@@ -28,6 +27,7 @@ const DiscussionDetail = lazy(() => import("./pages/DiscussionDetail"));
 const Messages = lazy(() => import("./pages/Messages"));
 const Profile = lazy(() => import("./pages/Profile"));
 const AdminReports = lazy(() => import("./pages/AdminReports"));
+const DeleteAccount = lazy(() => import("./pages/DeleteAccount"));
 
 const queryClient = new QueryClient();
 
