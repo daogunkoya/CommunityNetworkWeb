@@ -13,6 +13,7 @@ const ALLOWED_PATH = [
   /^\/terms\/?$/,
   /^\/eula\/?$/,
   /^\/contact\/?$/,
+  /^\/delete-account\/?$/,
 ];
 
 function decodeRepeatedly(value: string): string | null {
@@ -96,9 +97,21 @@ export function signInReason(path: string): string {
   return 'Sign in to continue to the page you requested.';
 }
 
+export function withReturnPath(path: string, fromPath: string): string {
+  const safe = safeReturnPath(fromPath, '');
+  if (!safe || safe === '/dashboard') return path;
+  rememberReturnPath(safe);
+  const join = path.includes('?') ? '&' : '?';
+  return `${path}${join}next=${encodeURIComponent(safe)}`;
+}
+
 export function signInUrl(fromPath: string): string {
   const safe = safeReturnPath(fromPath, '');
   if (!safe) return '/signin';
   rememberReturnPath(safe);
   return `/signin?next=${encodeURIComponent(safe)}`;
+}
+
+export function registerUrl(fromPath: string): string {
+  return withReturnPath('/register', fromPath);
 }

@@ -4,20 +4,20 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import { Layout } from "@/components/Layout";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
-import NotFound from "./pages/NotFound";
-import LandingPage from "./pages/LandingPage";
-import PrivacyPolicy from "./pages/PrivacyPolicy";
-import TermsOfService from "./pages/TermsOfService";
-import Contact from "./pages/Contact";
-import AccountRecovery from './pages/AccountRecovery';
-import Eula from "./pages/Eula";
-import { RegistrationFlow } from './components/auth/RegistrationFlow';
-import { SigninFlow } from './components/auth/SigninFlow';
 import { CanonicalTags } from '@/components/CanonicalTags';
 
+const Layout = lazy(() => import("@/components/Layout").then(module => ({ default: module.Layout })));
+const NotFound = lazy(() => import("./pages/NotFound"));
+const LandingPage = lazy(() => import("./pages/LandingPage"));
+const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
+const TermsOfService = lazy(() => import("./pages/TermsOfService"));
+const Contact = lazy(() => import("./pages/Contact"));
+const AccountRecovery = lazy(() => import('./pages/AccountRecovery'));
+const Eula = lazy(() => import("./pages/Eula"));
+const RegistrationFlow = lazy(() => import('./components/auth/RegistrationFlow').then(module => ({ default: module.RegistrationFlow })));
+const SigninFlow = lazy(() => import('./components/auth/SigninFlow').then(module => ({ default: module.SigninFlow })));
 const Home = lazy(() => import("./pages/Home"));
 const Discussion = lazy(() => import("./pages/Discussion"));
 const Games = lazy(() => import("./pages/Games"));
@@ -28,6 +28,7 @@ const DiscussionDetail = lazy(() => import("./pages/DiscussionDetail"));
 const Messages = lazy(() => import("./pages/Messages"));
 const Profile = lazy(() => import("./pages/Profile"));
 const AdminReports = lazy(() => import("./pages/AdminReports"));
+const DeleteAccount = lazy(() => import("./pages/DeleteAccount"));
 
 const queryClient = new QueryClient();
 
@@ -62,6 +63,7 @@ const AppRoutes = () => {
         <Route path="/terms" element={<TermsOfService />} />
         <Route path="/eula" element={<Eula />} />
         <Route path="/contact" element={<Contact />} />
+        <Route path="/delete-account" element={<DeleteAccount />} />
         <Route path="/forgot-password" element={<AccountRecovery />} />
         <Route path="/reset-password" element={<AccountRecovery />} />
         <Route path="/verify-email" element={<AccountRecovery />} />

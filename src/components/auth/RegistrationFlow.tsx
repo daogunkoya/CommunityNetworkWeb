@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -25,6 +25,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 import { GoogleAuthButton } from './GoogleAuthButton';
 import { isAtLeastMinimumAge, maximumDateOfBirthForMinimumAge } from '@/lib/age';
+import { clearReturnPath, readReturnPath, rememberReturnPath, withReturnPath } from '@/lib/returnTo';
 
 interface RegistrationData {
   // Step 1: Personal Info
@@ -94,7 +95,9 @@ const facilities = [
 
 export function RegistrationFlow() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { setUser } = useAuth();
+  const returnTo = readReturnPath(location.search, (location.state as { from?: { pathname?: string; search?: string } } | null)?.from);
   const [currentStep, setCurrentStep] = useState(0);
   const [isLoadingGoogleData, setIsLoadingGoogleData] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -112,6 +115,10 @@ export function RegistrationFlow() {
     passwordConfirmation: '',
     authProvider: 'email',
   });
+
+  useEffect(() => {
+    rememberReturnPath(returnTo);
+  }, [returnTo]);
 
   // Check for Google user data on component mount
   useEffect(() => {
@@ -149,20 +156,20 @@ export function RegistrationFlow() {
           toast.success('Google data loaded! Please complete your registration.');
         } catch (error) {
           toast.error('Failed to load Google authentication data. Please try signing in again.');
-          navigate('/signin');
+          navigate(withReturnPath('/signin', returnTo));
         } finally {
           setIsLoadingGoogleData(false);
         }
       } else {
         // No Google data found, redirect back to signin
         toast.error('Google authentication data not found. Please try signing in again.');
-        navigate('/signin');
+        navigate(withReturnPath('/signin', returnTo));
         setIsLoadingGoogleData(false);
       }
     } else {
       setIsLoadingGoogleData(false);
     }
-  }, [navigate]);
+  }, [navigate, returnTo]);
 
   const steps = [
     { title: 'Welcome', description: 'Get started with MatchGrinder' },
@@ -210,7 +217,8 @@ export function RegistrationFlow() {
         const result = await registrationService.register(registrationData);
         if (!result.token || result.requires_verification) {
           toast.success(result.message || 'Check your email to verify your account before you sign in.');
-          navigate(`/resend-verification?email=${encodeURIComponent(data.email.trim())}`);
+          rememberReturnPath(returnTo);
+          navigate(withReturnPath(`/resend-verification?email=${encodeURIComponent(data.email.trim())}`, returnTo));
           return;
         }
 
@@ -219,7 +227,8 @@ export function RegistrationFlow() {
         localStorage.removeItem('auth_user');
         setUser(result.user);
         toast.success('Registration successful! Welcome to MatchGrinder!');
-        navigate('/dashboard');
+        clearReturnPath();
+        navigate(returnTo);
       } catch (error: any) {
         
         // Handle validation errors specifically
@@ -250,7 +259,7 @@ export function RegistrationFlow() {
   const renderStep = () => {
     switch (currentStep) {
       case 0:
-        return <WelcomeStep onNext={nextStep} />;
+        return <WelcomeStep onNext={nextStep} returnTo={returnTo} />;
       case 1:
         return <AccountStep data={data} updateData={updateData} onNext={nextStep} onBack={prevStep} />;
       case 2:
@@ -385,7 +394,8 @@ function AccountStep({
     </div>
   );
 }
-function WelcomeStep({ onNext }: { onNext: () => void }) {
+function WelcomeStep({ onNext, returnTo }: { onNext: () => void; returnTo: string }) {
+  const navigate = useNavigate();
   const handleEmailSignup = () => {
     // Set auth provider to email and continue
     onNext();
@@ -424,7 +434,7 @@ function WelcomeStep({ onNext }: { onNext: () => void }) {
         Already have an account?{' '}
         <button 
           className="text-blue-600 hover:underline"
-          onClick={() => window.location.href = '/signin'}
+          onClick={() => navigate(withReturnPath('/signin', returnTo))}
         >
           Sign in
         </button>

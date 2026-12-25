@@ -9,7 +9,7 @@ import { GoogleAuthButton } from '@/components/auth/GoogleAuthButton';
 import AdminReports from '@/pages/AdminReports';
 import { useAuth } from '@/hooks/useAuth';
 import { api } from '@/services/api';
-import { safeReturnPath, signInReason, signInUrl } from '@/lib/returnTo';
+import { registerUrl, safeReturnPath, signInReason, signInUrl } from '@/lib/returnTo';
 import { reporterDisplayName, reportsFromResponse } from '@/lib/reports';
 import { LINDY_EMBED_SRC, resetLindyScheduleForTests, scheduleLindyWidget } from '@/lib/lindy';
 import { authService } from '@/services/auth';
@@ -37,6 +37,8 @@ it('rejects open redirects and keeps in-app return paths', () => {
   expect(safeReturnPath('/signin')).toBe('/dashboard');
   expect(safeReturnPath('/not-a-real-route')).toBe('/dashboard');
   expect(signInUrl('/games')).toBe('/signin?next=%2Fgames');
+  expect(registerUrl('/games')).toBe('/register?next=%2Fgames');
+  expect(registerUrl('https://evil.example/phish')).toBe('/register');
   expect(signInReason('/games')).toMatch(/games/i);
 });
 
@@ -145,9 +147,11 @@ it('renders reports from a Laravel paginator payload', async () => {
   expect(screen.queryByText('Loading reports...')).not.toBeInTheDocument();
 });
 
-it('does not load the Lindy widget until idle or interaction', async () => {
+it('does not load the Lindy widget until the first interaction', async () => {
   vi.useFakeTimers();
   scheduleLindyWidget();
+  expect(document.querySelector(`script[src="${LINDY_EMBED_SRC}"]`)).toBeNull();
+  vi.advanceTimersByTime(10000);
   expect(document.querySelector(`script[src="${LINDY_EMBED_SRC}"]`)).toBeNull();
   window.dispatchEvent(new Event('pointerdown'));
   expect(document.querySelector(`script[src="${LINDY_EMBED_SRC}"]`)).not.toBeNull();

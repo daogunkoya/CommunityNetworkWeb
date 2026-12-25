@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import { accountRecovery } from '@/services/accountRecovery';
+import { signInUrl } from '@/lib/returnTo';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -66,7 +67,7 @@ export default function AccountRecovery() {
         <Button type="submit" disabled={busy} className="w-full">{reset ? 'Update password' : 'Send email'}</Button>
       </form>}
       {verify && <Link className="block underline" to="/resend-verification">Request a new verification email</Link>}
-      <Link className="block underline" to="/signin">Back to sign in</Link>
+      <Link className="block underline" to={params.get('next') ? signInUrl(params.get('next') || '') : '/signin'}>Back to sign in</Link>
     </section>
   </main>;
 }
