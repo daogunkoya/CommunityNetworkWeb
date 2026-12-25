@@ -7,7 +7,7 @@ import { useNavigate } from 'react-router-dom';
 
 const PrivacyPolicy = () => {
   const navigate = useNavigate();
-  const currentDate = 'December 9, 2026';
+  const currentDate = 'December 23, 2026';
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800 flex flex-col">
@@ -61,7 +61,7 @@ const PrivacyPolicy = () => {
             <ul className="list-disc list-inside space-y-2 text-gray-700 dark:text-gray-300 ml-4">
               <li>Name (first name and last name)</li>
               <li>Email address</li>
-              <li>Date of birth</li>
+              <li>Date of birth, which is required to create an account, including a new Google account</li>
               <li>Gender (optional)</li>
               <li>Profile picture (optional)</li>
               <li>Biographical information (bio)</li>
@@ -72,15 +72,15 @@ const PrivacyPolicy = () => {
               Location Information
             </h3>
             <p className="text-gray-700 dark:text-gray-300 leading-relaxed mb-4">
-              To help you find nearby games and connect with local players, we collect:
+              To help you find nearby games and connect with local players, we collect location details you type, such as a city, postcode, or venue address. We do not read your device GPS. The MatchGrinder API may send a typed address or postcode to Google Maps to look up the place and store city, postal code, and coordinates derived from that lookup.
             </p>
             <ul className="list-disc list-inside space-y-2 text-gray-700 dark:text-gray-300 ml-4">
-              <li>Your location (city, region, or coordinates)</li>
+              <li>Your location (city, region, postcode, or coordinates derived from a typed address)</li>
               <li>Search radius preferences</li>
               <li>Venue and location data for game events</li>
             </ul>
             <p className="text-gray-700 dark:text-gray-300 leading-relaxed mt-4">
-              Location data is used solely to match you with nearby games and players. You can control location sharing in your device settings or app preferences.
+              Location data is used to match you with nearby games and players. You can update or remove location details in your profile.
             </p>
 
             <h3 className="text-xl font-semibold text-gray-800 dark:text-gray-200 mt-6 mb-3">
@@ -97,15 +97,17 @@ const PrivacyPolicy = () => {
               Usage and Technical Information
             </h3>
             <p className="text-gray-700 dark:text-gray-300 leading-relaxed mb-4">
-              We automatically collect certain information when you use our Service:
+              We collect technical information needed to run the Service:
             </p>
             <ul className="list-disc list-inside space-y-2 text-gray-700 dark:text-gray-300 ml-4">
-              <li>Device information (device type, operating system, unique device identifiers)</li>
-              <li>IP address and browser type</li>
-              <li>Usage data (pages visited, features used, time spent)</li>
-              <li>Log files and analytics data</li>
-              <li>Cookies and similar tracking technologies</li>
+              <li>On the website, the login token and signed-in user record are stored in the browser's localStorage under <code>auth_token</code> and related keys</li>
+              <li>On the mobile apps, the login token is stored with the device secure storage used by the app</li>
+              <li>If you allow notifications in the mobile apps, we store an Expo push token, device model, and platform so we can send game, tournament, and message notifications</li>
+              <li>Server logs may include IP address, browser or app type, and request details needed to operate and secure the Service</li>
             </ul>
+            <p className="text-gray-700 dark:text-gray-300 leading-relaxed mt-4">
+              MatchGrinder does not use an advertising or analytics SDK, and the website does not use first-party cookies to keep you signed in.
+            </p>
 
             <h3 className="text-xl font-semibold text-gray-800 dark:text-gray-200 mt-6 mb-3">
               Communication Data
@@ -114,6 +116,7 @@ const PrivacyPolicy = () => {
               <li>Messages sent through our messaging system</li>
               <li>Discussion forum posts and comments</li>
               <li>Game event communications</li>
+              <li>Messages you send through the website chat widget or contact form</li>
             </ul>
           </section>
 
@@ -135,7 +138,6 @@ const PrivacyPolicy = () => {
               <li><strong>Account Management:</strong> To create and manage your account, authenticate your identity, and process your requests</li>
               <li><strong>Personalization:</strong> To personalize your experience and provide content relevant to your interests</li>
               <li><strong>Safety and Security:</strong> To detect, prevent, and address fraud, abuse, and security issues</li>
-              <li><strong>Analytics:</strong> To analyze usage patterns and improve our Service</li>
               <li><strong>Legal Compliance:</strong> To comply with legal obligations and enforce our terms of service</li>
               <li><strong>Marketing:</strong> To send you promotional communications (with your consent, where required)</li>
             </ul>
@@ -171,16 +173,19 @@ const PrivacyPolicy = () => {
               Service Providers
             </h3>
             <p className="text-gray-700 dark:text-gray-300 leading-relaxed mb-4">
-              We may share information with third-party service providers who perform services on our behalf, such as:
+              We share information with service providers who perform services on our behalf:
             </p>
             <ul className="list-disc list-inside space-y-2 text-gray-700 dark:text-gray-300 ml-4">
-              <li>Cloud hosting and data storage providers</li>
-              <li>Analytics and performance monitoring services</li>
-              <li>Email and notification services</li>
-              <li>Payment processors (if applicable)</li>
+              <li>Hosting for the MatchGrinder website and API</li>
+              <li>Email delivery for account verification, password reset, and service messages</li>
+              <li>Google, when you choose Google sign-in on the website or mobile apps</li>
+              <li>Apple, when you choose Sign in with Apple on iOS</li>
+              <li>Expo push notification delivery, which uses Firebase Cloud Messaging on Android and Apple Push Notification service on iOS</li>
+              <li>Google Maps, when the API looks up a typed address or postcode</li>
+              <li>Lindy, which provides the chat widget on the website</li>
             </ul>
             <p className="text-gray-700 dark:text-gray-300 leading-relaxed mt-4">
-              These service providers are contractually obligated to protect your information and use it only for the purposes we specify.
+              These service providers are expected to use the information only to provide their service to MatchGrinder or to complete the sign-in you requested.
             </p>
 
             <h3 className="text-xl font-semibold text-gray-800 dark:text-gray-200 mt-6 mb-3">
@@ -213,9 +218,8 @@ const PrivacyPolicy = () => {
               We implement appropriate technical and organizational security measures to protect your personal information against unauthorized access, alteration, disclosure, or destruction. These measures include:
             </p>
             <ul className="list-disc list-inside space-y-2 text-gray-700 dark:text-gray-300 ml-4">
-              <li>Encryption of data in transit and at rest</li>
-              <li>Secure authentication mechanisms (OAuth 2.0, JWT tokens)</li>
-              <li>Regular security assessments and updates</li>
+              <li>Encryption of data in transit (HTTPS)</li>
+              <li>Secure authentication for email, Google, and Apple sign-in, using access tokens</li>
               <li>Access controls and authentication requirements</li>
               <li>Secure API communications (HTTPS)</li>
             </ul>
@@ -238,8 +242,12 @@ const PrivacyPolicy = () => {
               <li><strong>Deletion:</strong> Request deletion of your account and associated data at <a href="/delete-account" className="text-blue-600 hover:underline">https://matchgrinder.com/delete-account</a></li>
               <li><strong>Data Portability:</strong> Request a copy of your data in a portable format</li>
               <li><strong>Opt-Out:</strong> Opt out of marketing communications and certain data processing activities</li>
-              <li><strong>Location Controls:</strong> Control location sharing through device settings or app preferences</li>
+              <li><strong>Location Controls:</strong> Update or remove location details stored on your profile</li>
+              <li><strong>Notifications:</strong> Choose whether the mobile apps may send push notifications</li>
             </ul>
+            <p className="text-gray-700 dark:text-gray-300 leading-relaxed mt-4">
+              When an account is deleted, the account and its sessions are removed. Games and tournaments that nobody else joined, and draft tournaments, are deleted. If other people joined a game or a published tournament, that event is cancelled and kept, those participants are notified, and the organiser is reassigned to another participant. The application code does not define a separate retention period for those cancelled events.
+            </p>
             <p className="text-gray-700 dark:text-gray-300 leading-relaxed mt-4">
               To exercise these rights, please contact us using the information provided in the "Contact Us" section below.
             </p>
@@ -251,7 +259,7 @@ const PrivacyPolicy = () => {
               Children's Privacy
             </h2>
             <p className="text-gray-700 dark:text-gray-300 leading-relaxed">
-              Our Service is not intended for children under the age of 13 (or the minimum age required in your jurisdiction). We do not knowingly collect personal information from children under 13. If you are a parent or guardian and believe your child has provided us with personal information, please contact us immediately. If we become aware that we have collected personal information from a child under 13, we will take steps to delete such information.
+              Our Service is not intended for children under the age of 13 (or the minimum age required in your jurisdiction). Email registration and new Google sign-up require a date of birth of at least 13. Apple sign-up, if offered, uses the same 13+ check. Existing Google users can still sign in if their account has no stored date of birth. We do not knowingly collect personal information from children under 13. If you are a parent or guardian and believe your child has provided us with personal information, please contact us immediately. If we become aware that we have collected personal information from a child under 13, we will take steps to delete such information.
             </p>
           </section>
 
@@ -261,11 +269,15 @@ const PrivacyPolicy = () => {
               Third-Party Services
             </h2>
             <p className="text-gray-700 dark:text-gray-300 leading-relaxed mb-4">
-              Our Service may contain links to third-party websites or services, or integrate with third-party services such as:
+              Our Service integrates with these third-party services:
             </p>
             <ul className="list-disc list-inside space-y-2 text-gray-700 dark:text-gray-300 ml-4">
-              <li><strong>Google OAuth:</strong> For authentication services. Google's privacy policy applies to their services.</li>
-              <li><strong>Supabase:</strong> For database and backend services. Supabase's privacy policy applies.</li>
+              <li><strong>Google Identity Services / Google Sign-In:</strong> Used when you choose Continue with Google. Google's privacy policy applies to Google's sign-in service.</li>
+              <li><strong>Sign in with Apple:</strong> Used on the iOS app when you choose Apple sign-in. Apple's privacy policy applies to Apple's sign-in service.</li>
+              <li><strong>Expo push notifications:</strong> Used by the mobile apps to deliver notifications after you allow them.</li>
+              <li><strong>Photo picker:</strong> Used by the mobile apps when you choose a profile photo from the camera or library.</li>
+              <li><strong>Google Maps:</strong> Used by the MatchGrinder API to look up typed addresses and postcodes.</li>
+              <li><strong>Lindy:</strong> Used for the chat widget on the MatchGrinder website. Lindy's privacy policy applies to that widget.</li>
             </ul>
             <p className="text-gray-700 dark:text-gray-300 leading-relaxed mt-4">
               We are not responsible for the privacy practices of third-party services. We encourage you to review their privacy policies.
