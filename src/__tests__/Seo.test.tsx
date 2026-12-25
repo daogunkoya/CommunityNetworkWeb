@@ -26,7 +26,9 @@ it('publishes the requested title, description, canonical URL, and social tags',
   expect(html).toContain('name="twitter:image" content="https://matchgrinder.com/og-image.png"');
   expect(html).toContain('"@type": "Organization"');
   expect(html).toContain('"@type": "SoftwareApplication"');
-  expect(html.match(/lindyEmbed\.js/g)?.length).toBe(1);
+  expect(html).not.toContain('lindyEmbed.js');
+  const lindy = readFileSync(resolve(root, 'src/lib/lindy.ts'), 'utf8');
+  expect(lindy.match(/lindyEmbed\.js/g)?.length).toBe(1);
 });
 
 it('lists the public indexable routes in the sitemap and robots file', () => {

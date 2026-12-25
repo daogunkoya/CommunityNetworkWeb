@@ -13,45 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { toast } from 'sonner';
 import { formatDistanceToNow } from 'date-fns';
 import { api } from '@/services/api';
-
-interface Reporter {
-    id: number;
-    name: string;
-    email: string;
-}
-
-interface Reportable {
-    id: number;
-    body?: string;
-    excerpt?: string;
-    title?: string;
-    content?: string;
-    name?: string;
-    text?: string;
-}
-
-interface Report {
-    id: number;
-    reporter_id: number;
-    reportable_id: number;
-    reportable_type: string;
-    reason: string;
-    notes: string | null;
-    status: 'pending' | 'resolved' | 'dismissed';
-    created_at: string;
-    reporter: Reporter;
-    reportable: Reportable | null;
-}
-
-interface ReportsResponse {
-    success: boolean;
-    data: {
-        data: Report[];
-        current_page: number;
-        last_page: number;
-        total: number;
-    };
-}
+import { reporterDisplayName, reportsFromResponse, reportsRequestSucceeded, type Report, type Reportable } from '@/lib/reports';
 
 const mapPolymorphicSnippet = (type: string, reportable: Reportable | null) => {
     if (!reportable) return <span className="text-gray-400 italic">Content deleted</span>;
@@ -65,23 +27,30 @@ const mapPolymorphicSnippet = (type: string, reportable: Reportable | null) => {
         reportable.name ||
         'View content payload';
 
-    // Normalize huge snippets
     return snippet.length > 50 ? `${snippet.substring(0, 50)}...` : snippet;
 };
 
 export default function AdminReports() {
     const [reports, setReports] = useState<Report[]>([]);
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
 
     const fetchReports = async () => {
         try {
             setLoading(true);
-            const res = await api.get<ReportsResponse>('/reports');
-            if (res.data.success) {
-                setReports(res.data.data.data);
+            setError(null);
+            const res = await api.get('/reports');
+            if (reportsRequestSucceeded(res.data)) {
+                setReports(reportsFromResponse(res.data));
+            } else {
+                setReports([]);
+                setError(res.data?.message || 'Failed to fetch reports');
             }
-        } catch (error: any) {
-            toast.error(error.response?.data?.message || 'Failed to fetch reports');
+        } catch (err: any) {
+            setReports([]);
+            const message = err.response?.data?.message || 'Failed to fetch reports';
+            setError(message);
+            toast.error(message);
         } finally {
             setLoading(false);
         }
@@ -98,19 +67,22 @@ export default function AdminReports() {
                 toast.success(`Report successfully ${action === 'dismiss' ? 'dismissed' : 'resolved & content deleted'}`);
                 fetchReports();
             }
-        } catch (error: any) {
-            toast.error(error.response?.data?.message || 'Failed to resolve report');
+        } catch (err: any) {
+            toast.error(err.response?.data?.message || 'Failed to resolve report');
         }
     };
 
     const getStatusBadge = (status: string) => {
         switch (status) {
             case 'pending': return <Badge variant="secondary" className="bg-yellow-100 text-yellow-800">Pending</Badge>;
+            case 'reviewed': return <Badge variant="outline" className="text-blue-700">Reviewed</Badge>;
             case 'resolved': return <Badge variant="default" className="bg-green-100 text-green-800">Resolved</Badge>;
             case 'dismissed': return <Badge variant="outline" className="text-gray-500">Dismissed</Badge>;
             default: return <Badge variant="outline">{status}</Badge>;
         }
     };
+
+    const pendingCount = reports.filter(report => report.status === 'pending').length;
 
     return (
         <div className="container mx-auto py-8">
@@ -128,7 +100,7 @@ export default function AdminReports() {
                 <CardHeader>
                     <CardTitle>Recent Reports</CardTitle>
                     <CardDescription>
-                        {reports.length} reports awaiting review.
+                        {loading ? 'Loading reports...' : `${pendingCount} reports awaiting review.`}
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -152,6 +124,12 @@ export default function AdminReports() {
                                             Loading reports...
                                         </TableCell>
                                     </TableRow>
+                                ) : error ? (
+                                    <TableRow>
+                                        <TableCell colSpan={7} className="h-24 text-center text-red-700" role="alert">
+                                            {error}
+                                        </TableCell>
+                                    </TableRow>
                                 ) : !Array.isArray(reports) || reports.length === 0 ? (
                                     <TableRow>
                                         <TableCell colSpan={7} className="h-24 text-center text-gray-500">
@@ -167,7 +145,7 @@ export default function AdminReports() {
                                                 </Badge>
                                             </TableCell>
                                             <TableCell>
-                                                <div className="font-medium">{report.reporter?.name || 'Unknown'}</div>
+                                                <div className="font-medium">{reporterDisplayName(report.reporter)}</div>
                                                 <div className="text-xs text-gray-500">{report.reporter?.email}</div>
                                             </TableCell>
                                             <TableCell className="max-w-xs truncate">
@@ -182,7 +160,7 @@ export default function AdminReports() {
                                                 )}
                                             </TableCell>
                                             <TableCell className="text-gray-500 whitespace-nowrap">
-                                                {formatDistanceToNow(new Date(report.created_at), { addSuffix: true })}
+                                                {report.created_at ? formatDistanceToNow(new Date(report.created_at), { addSuffix: true }) : 'Unknown'}
                                             </TableCell>
                                             <TableCell>
                                                 {getStatusBadge(report.status)}
