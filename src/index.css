@@ -188,6 +188,16 @@ html, body {
   height: 100%;
 }
 
+/* Keep the delayed Lindy widget from covering landing CTAs on phone widths. */
+@media (max-width: 640px) {
+  iframe[src*="lindy"],
+  iframe[src*="chat.lindy"],
+  [id*="lindy"],
+  [class*="lindy"] {
+    bottom: 5.5rem !important;
+  }
+}
+
 /* Custom animations for 2025 design */
 @keyframes pulse-slow {
   0%, 100% {

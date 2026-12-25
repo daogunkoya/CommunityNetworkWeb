@@ -49,6 +49,9 @@ export interface GameEvent {
     is_waiting: boolean;
     can_join: boolean;
   };
+  status?: string;
+  cancelled_at?: string | null;
+  cancellation_reason?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -103,6 +106,10 @@ export interface GameEventStats {
 export function isGameOrganiser(event: { organiser?: { id?: number | string } | null }, userId?: number | string | null): boolean {
   if (userId == null || event.organiser?.id == null) return false;
   return Number(event.organiser.id) === Number(userId);
+}
+
+export function isGameCancelled(event: { status?: string | null; cancelled_at?: string | null }): boolean {
+  return event.status === 'cancelled' || Boolean(event.cancelled_at);
 }
 
 export const gameService = {

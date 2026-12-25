@@ -88,6 +88,19 @@ it('refreshes the games list after joining a game', async () => {
   expect(invalidate).toHaveBeenCalledWith({ queryKey: ['events'] });
 });
 
+it('shows the cancelled state and hides join on a cancelled game', async () => {
+  renderGame({
+    ...baseEvent,
+    status: 'cancelled',
+    cancelled_at: '2026-12-23T11:00:00Z',
+    cancellation_reason: 'Organiser account deleted',
+    user_participation: { is_participating: false, is_waiting: false, can_join: true },
+  });
+  expect(await screen.findByText('Cancelled')).toBeInTheDocument();
+  expect(screen.getByRole('status')).toHaveTextContent('This game was cancelled: Organiser account deleted');
+  expect(screen.queryByRole('button', { name: 'Join Game' })).not.toBeInTheDocument();
+});
+
 it('refreshes the games list after leaving a game', async () => {
   mockGameService.leaveEvent.mockResolvedValue({ success: true } as never);
   const invalidate = renderGame({

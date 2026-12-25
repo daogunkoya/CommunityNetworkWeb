@@ -1,0 +1,5 @@
+Contact: mailto:privacy@matchgrinder.com
+Contact: https://matchgrinder.com/contact
+Expires: 2027-12-23T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://matchgrinder.com/.well-known/security.txt

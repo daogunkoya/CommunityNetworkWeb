@@ -5,6 +5,10 @@ import { toast } from 'sonner';
 import { accessTokenFrom, authService } from '@/services/auth';
 import { useAuth } from '@/hooks/useAuth';
 import { clearReturnPath, readReturnPath } from '@/lib/returnTo';
+import { isAtLeastMinimumAge, maximumDateOfBirthForMinimumAge } from '@/lib/age';
+import { SocialAuthError } from '@/types/auth';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 interface GoogleAuthButtonProps {
   onSuccess?: (user: any) => void;
@@ -21,6 +25,13 @@ export function GoogleAuthButton({ onSuccess, onError, className }: GoogleAuthBu
   returnToRef.current = returnTo;
   const [isLoading, setIsLoading] = useState(false);
   const [googleInitialized, setGoogleInitialized] = useState(false);
+  const [pendingGoogle, setPendingGoogle] = useState<{
+    token: string;
+    userData: { id: string; email: string; name: string; picture?: string };
+  } | null>(null);
+  const [dateOfBirth, setDateOfBirth] = useState('');
+  const [dateError, setDateError] = useState<string | null>(null);
+  const googleButtonRef = useRef<HTMLDivElement>(null);
 
   // Initialize Google Identity Services
   useEffect(() => {
@@ -53,61 +64,82 @@ export function GoogleAuthButton({ onSuccess, onError, className }: GoogleAuthBu
     initializeGoogle();
   }, []);
 
+  const finishGoogleSignIn = async (
+    googleUserData: { token: string; userData: { id: string; email: string; name: string; picture?: string } },
+    birthDate?: string,
+  ) => {
+    const authResult = await authService.socialAuth({
+      provider: 'google',
+      token: googleUserData.token,
+      userData: googleUserData.userData,
+      dateOfBirth: birthDate,
+    });
+
+    if (!authResult.success || !authResult.data || !authResult.data.user) {
+      throw new Error(authResult.message || 'Google authentication failed - invalid response structure');
+    }
+
+    localStorage.setItem('auth_token', accessTokenFrom(authResult.data.token));
+    localStorage.setItem('user', JSON.stringify(authResult.data.user));
+    setUser(authResult.data.user);
+    toast.success('Welcome back! You have been logged in successfully.');
+    clearReturnPath();
+    navigate(returnToRef.current, { replace: true });
+    if (onSuccess) onSuccess(authResult.data.user);
+  };
+
   const handleGoogleResponse = async (response: any) => {
     setIsLoading(true);
-    
+    setDateError(null);
+
     try {
-      
-      // Decode the JWT token to get user info
       const payload = JSON.parse(atob(response.credential.split('.')[1]));
-      
       const googleUserData = {
-        email: payload.email,
-        first_name: payload.given_name,
-        last_name: payload.family_name,
-        profile_picture: payload.picture,
-        auth_provider: 'google',
-        auth_provider_id: payload.sub,
-        access_token: response.credential,
-      };
-      
-            // Call the backend authentication API with Google credentials
-      const authResult = await authService.socialAuth({
-        provider: 'google',
-        token: googleUserData.access_token,
+        token: response.credential as string,
         userData: {
-          id: googleUserData.auth_provider_id,
-          email: googleUserData.email,
-          name: `${googleUserData.first_name} ${googleUserData.last_name}`,
-          picture: googleUserData.profile_picture,
+          id: payload.sub as string,
+          email: payload.email as string,
+          name: `${payload.given_name || ''} ${payload.family_name || ''}`.trim(),
+          picture: payload.picture as string | undefined,
+        },
+      };
+
+      try {
+        await finishGoogleSignIn(googleUserData);
+      } catch (error: any) {
+        if (error instanceof SocialAuthError && error.requiresDateOfBirth) {
+          setPendingGoogle(googleUserData);
+          return;
         }
-      });
-      
-      // Check if response is successful and has the expected data structure
-      if (!authResult.success || !authResult.data || !authResult.data.user) {
-        throw new Error(authResult.message || 'Google authentication failed - invalid response structure');
-      }
-      
-      localStorage.setItem('auth_token', accessTokenFrom(authResult.data.token));
-      localStorage.setItem('user', JSON.stringify(authResult.data.user));
-        
-        // Update the auth context
-        setUser(authResult.data.user);
-        
-        toast.success('Welcome back! You have been logged in successfully.');
-        
-        clearReturnPath();
-      navigate(returnToRef.current, { replace: true });
-      
-      if (onSuccess) {
-        onSuccess(authResult.data.user);
+        throw error;
       }
     } catch (error: any) {
       toast.error(error.message || 'Google authentication failed');
-      
-      if (onError) {
-        onError(error);
-      }
+      if (onError) onError(error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const submitGoogleDateOfBirth = async () => {
+    if (!pendingGoogle) return;
+    if (!dateOfBirth) {
+      setDateError('Date of birth is required to create an account.');
+      return;
+    }
+    if (!isAtLeastMinimumAge(dateOfBirth)) {
+      setDateError('You must be at least 13 years old.');
+      return;
+    }
+    setIsLoading(true);
+    setDateError(null);
+    try {
+      await finishGoogleSignIn(pendingGoogle, dateOfBirth);
+      setPendingGoogle(null);
+    } catch (error: any) {
+      setDateError(error.message || 'Google authentication failed');
+      toast.error(error.message || 'Google authentication failed');
+      if (onError) onError(error);
     } finally {
       setIsLoading(false);
     }
@@ -123,9 +155,14 @@ export function GoogleAuthButton({ onSuccess, onError, className }: GoogleAuthBu
       // Trigger Google One Tap or Sign-In
       window.google.accounts.id.prompt((notification: any) => {
         if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
-          // Fallback to manual sign-in
+          const host = googleButtonRef.current;
+          if (!host) {
+            toast.error('Google sign-in is unavailable. Please try again shortly.');
+            return;
+          }
+          host.replaceChildren();
           window.google.accounts.id.renderButton(
-            document.getElementById('google-signin-button') || document.body,
+            host,
             { theme: 'outline', size: 'large', text: 'signin_with' }
           );
         }
@@ -135,12 +172,50 @@ export function GoogleAuthButton({ onSuccess, onError, className }: GoogleAuthBu
     }
   };
 
+  if (pendingGoogle) {
+    return (
+      <div className={className}>
+        <div className="space-y-3 rounded-lg border border-slate-200 p-4">
+          <p className="text-sm text-slate-700">
+            A new Google account needs a date of birth. You must be at least 13 years old.
+          </p>
+          <div className="space-y-2">
+            <Label htmlFor="google-date-of-birth">Date of birth</Label>
+            <Input
+              id="google-date-of-birth"
+              type="date"
+              value={dateOfBirth}
+              max={maximumDateOfBirthForMinimumAge()}
+              onChange={event => setDateOfBirth(event.target.value)}
+            />
+          </div>
+          {dateError && <p role="alert" className="text-sm text-red-700">{dateError}</p>}
+          <Button className="w-full" onClick={submitGoogleDateOfBirth} disabled={isLoading}>
+            {isLoading ? 'Creating account...' : 'Continue with Google'}
+          </Button>
+          <Button
+            className="w-full"
+            variant="outline"
+            disabled={isLoading}
+            onClick={() => {
+              setPendingGoogle(null);
+              setDateOfBirth('');
+              setDateError(null);
+            }}
+          >
+            Back
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className={className}>
       <Button
         onClick={handleGoogleAuth}
         disabled={isLoading}
-        className="w-full bg-[#4285F4] hover:bg-[#357ABD] text-white"
+        className="w-full bg-[#0B57D0] hover:bg-[#0842A0] text-white"
         variant="outline"
       >
         {isLoading ? (
@@ -169,6 +244,7 @@ export function GoogleAuthButton({ onSuccess, onError, className }: GoogleAuthBu
           </>
         )}
       </Button>
+      <div id="google-signin-button" ref={googleButtonRef} className="mt-2 flex justify-center" />
     </div>
   );
 }

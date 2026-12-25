@@ -56,4 +56,17 @@ export interface SocialAuthData {
   provider: 'google';
   token: string;
   userData: { id: string; email: string; name: string; picture?: string };
+  dateOfBirth?: string;
+}
+
+export class SocialAuthError extends Error {
+  requiresDateOfBirth: boolean;
+  status?: number;
+
+  constructor(message: string, options?: { requiresDateOfBirth?: boolean; status?: number }) {
+    super(message);
+    this.name = 'SocialAuthError';
+    this.requiresDateOfBirth = Boolean(options?.requiresDateOfBirth);
+    this.status = options?.status;
+  }
 }

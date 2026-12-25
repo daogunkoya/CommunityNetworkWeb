@@ -12,6 +12,7 @@ import { toast } from 'sonner';
 import messagesService, { ConversationType } from '@/services/messages';
 import { useAuth } from '@/hooks/useAuth';
 import TypingIndicator from '@/components/TypingIndicator';
+import { avatarImageSrc, avatarInitials } from '@/lib/avatars';
 
 import { api } from '@/services/api';
 
@@ -30,7 +31,7 @@ const OnlineStatus = ({ isOnline, lastSeen }: { isOnline?: boolean; lastSeen?: s
     <div className="flex flex-wrap items-center gap-x-1 min-w-0">
       <div className="h-2 w-2 rounded-full bg-gray-400 shrink-0"></div>
       <span className="text-xs text-gray-500 break-words">
-        {lastSeen ? `Last seen ${lastSeen}` : 'Offline'}
+        {lastSeen && lastSeen !== 'Never' ? `Last seen ${lastSeen}` : 'Offline'}
       </span>
     </div>
   );
@@ -221,8 +222,8 @@ const CreateConversationModal = ({
                           onClick={() => handleUserToggle(user.id)}
                         >
                           <Avatar className="h-8 w-8">
-                            <AvatarImage src={user.profile_picture} />
-                            <AvatarFallback>{user.full_name?.split(' ').map(n => n[0]).join('') || '??'}</AvatarFallback>
+                            <AvatarImage src={avatarImageSrc(user.profile_picture)} />
+                            <AvatarFallback>{avatarInitials(user.full_name, '??')}</AvatarFallback>
                           </Avatar>
                           <div className="flex-1 min-w-0">
                             <p className="text-sm font-medium truncate">{user.full_name}</p>
@@ -739,12 +740,12 @@ export default function Messages() {
               >
                 <div className="flex items-center space-x-3">
                   <Avatar className="h-10 w-10">
-                    <AvatarImage src={conversation.avatar} />
+                    <AvatarImage src={avatarImageSrc(conversation.avatar)} />
                     <AvatarFallback>
                       {conversation.type === 'group' ? (
                         <Users className="h-5 w-5" />
                       ) : (
-                        conversation.name?.split(' ').map(n => n[0]).join('') || '??'
+                        avatarInitials(conversation.name, '??')
                       )}
                     </AvatarFallback>
                   </Avatar>
@@ -803,12 +804,12 @@ export default function Messages() {
               onClick={selectedConversation.type === 'group' ? toggleGroupMembers : undefined}
             >
               <Avatar className="h-8 w-8">
-                <AvatarImage src={selectedConversation.avatar} />
+                <AvatarImage src={avatarImageSrc(selectedConversation.avatar)} />
                 <AvatarFallback>
                   {selectedConversation.type === 'group' ? (
                     <Users className="h-4 w-4" />
                   ) : (
-                    selectedConversation.name?.split(' ').map(n => n[0]).join('') || '??'
+                    avatarInitials(selectedConversation.name, '??')
                   )}
                 </AvatarFallback>
               </Avatar>
@@ -848,9 +849,9 @@ export default function Messages() {
                   {participants.map((participant: any) => (
                     <div key={participant.id} className="flex items-center space-x-2 bg-gray-50 rounded-full px-3 py-1">
                       <Avatar className="h-6 w-6">
-                        <AvatarImage src={participant.avatar} />
+                        <AvatarImage src={avatarImageSrc(participant.avatar)} />
                         <AvatarFallback className="text-xs">
-                          {participant.name?.split(' ').map((n: string) => n[0]).join('') || '??'}
+                          {avatarInitials(participant.name, '??')}
                         </AvatarFallback>
                       </Avatar>
                       <span className="text-xs font-medium text-gray-700">{participant.name}</span>
@@ -903,9 +904,9 @@ export default function Messages() {
                       {!isOwn && isGroup && (
                         <div className="flex items-center space-x-2 mb-1 px-1">
                           <Avatar className="h-5 w-5">
-                            <AvatarImage src={message.sender?.avatar} />
+                            <AvatarImage src={avatarImageSrc(message.sender?.avatar)} />
                             <AvatarFallback className="text-xs">
-                              {message.sender?.name?.split(' ').map((n: string) => n[0]).join('')}
+                              {avatarInitials(message.sender?.name)}
                             </AvatarFallback>
                           </Avatar>
                           <p className="text-xs font-semibold text-gray-600">{message.sender?.name}</p>

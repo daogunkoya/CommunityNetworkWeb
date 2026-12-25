@@ -24,6 +24,7 @@ import { registrationService } from '@/services/registration';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 import { GoogleAuthButton } from './GoogleAuthButton';
+import { isAtLeastMinimumAge, maximumDateOfBirthForMinimumAge } from '@/lib/age';
 
 interface RegistrationData {
   // Step 1: Personal Info
@@ -178,6 +179,10 @@ export function RegistrationFlow() {
   };
 
   const nextStep = async () => {
+    if (data.dateOfBirth && !isAtLeastMinimumAge(data.dateOfBirth)) {
+      toast.error('You must be at least 13 years old to use MatchGrinder.');
+      return;
+    }
     if (currentStep < steps.length - 1) {
       setCurrentStep(currentStep + 1);
     } else {
@@ -477,7 +482,7 @@ function PersonalInfoStep({
                 dateOfBirth: e.target.value
               });
             }}
-            max={new Date().toISOString().split('T')[0]}
+            max={maximumDateOfBirthForMinimumAge()}
             min={new Date(new Date().getFullYear() - 120, 0, 1).toISOString().split('T')[0]}
             className="mt-2"
           />
@@ -485,6 +490,9 @@ function PersonalInfoStep({
             <p className="text-sm text-gray-600 mt-1">
               Age: {Math.floor((new Date().getTime() - new Date(data.dateOfBirth).getTime()) / (365.25 * 24 * 60 * 60 * 1000))} years old
             </p>
+          )}
+          {data.dateOfBirth && !isAtLeastMinimumAge(data.dateOfBirth) && (
+            <p className="text-sm text-red-700 mt-1" role="alert">You must be at least 13 years old to use MatchGrinder.</p>
           )}
         </div>
 
@@ -512,7 +520,7 @@ function PersonalInfoStep({
       <Button 
         className="w-full" 
         onClick={onNext} 
-        disabled={!data.fullName || !data.dateOfBirth || !data.gender || (data.dateOfBirth && new Date(data.dateOfBirth) > new Date())}
+        disabled={!data.fullName || !data.dateOfBirth || !data.gender || (data.dateOfBirth && new Date(data.dateOfBirth) > new Date()) || (data.dateOfBirth && !isAtLeastMinimumAge(data.dateOfBirth))}
       >
         Let's play
       </Button>

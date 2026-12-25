@@ -5,11 +5,12 @@ import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { MoreHorizontal, MapPin, Calendar, Users, Trophy, Edit, Trash2, Loader2, Navigation, MessageCircle } from 'lucide-react';
-import { GameEvent, isGameOrganiser } from '@/services/games';
+import { GameEvent, isGameCancelled, isGameOrganiser } from '@/services/games';
 import { format } from 'date-fns';
 import { Link, useNavigate } from 'react-router-dom';
 import { publicName } from '@/lib/publicName';
-import { getStorageUrlSafe } from '@/utils/storage';
+import { avatarImageSrc, avatarInitials } from '@/lib/avatars';
+import { formatGameWhen } from '@/lib/dates';
 import { useAuth } from '@/hooks/useAuth';
 
 interface GameEventCardProps {
@@ -65,8 +66,9 @@ export function GameEventCard({
   };
 
   const isOrganizer = isGameOrganiser(event, user?.id);
-  const canJoin = event.user_participation.can_join;
-  const isParticipating = event.user_participation.is_participating;
+  const cancelled = isGameCancelled(event);
+  const canJoin = event.user_participation.can_join && !cancelled;
+  const isParticipating = event.user_participation.is_participating && !cancelled;
 
   return (
     <Card
@@ -77,16 +79,9 @@ export function GameEventCard({
         <div className="flex items-start justify-between">
           <Link to={`/games/${event.id}`} className="flex items-center gap-3 group" onClick={(e) => e.stopPropagation()}>
             <Avatar className="h-10 w-10">
-              <AvatarImage
-                src={event.organiser?.avatar ?
-                  (event.organiser.avatar.startsWith('http') ?
-                    event.organiser.avatar :
-                    getStorageUrlSafe(event.organiser.avatar)
-                  ) : undefined
-                }
-              />
+              <AvatarImage src={avatarImageSrc(event.organiser?.avatar)} />
               <AvatarFallback>
-                {publicName(event.organiser, '').split(' ').map(n => n[0]).join('') || '??'}
+                {avatarInitials(publicName(event.organiser, ''), '??')}
               </AvatarFallback>
             </Avatar>
             <div>
@@ -99,7 +94,7 @@ export function GameEventCard({
             </div>
           </Link>
 
-          {isOrganizer && (
+          {isOrganizer && !cancelled && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="sm" aria-label="Game actions" onClick={(e) => e.stopPropagation()}>
@@ -136,7 +131,7 @@ export function GameEventCard({
           </div>
           <div className="flex items-center gap-1">
             <Calendar className="h-4 w-4" />
-            <span>{event.starts_at_relative}</span>
+            <span>{formatGameWhen(event.starts_at, event.starts_at_relative)}</span>
           </div>
 
         </div>
@@ -157,6 +152,7 @@ export function GameEventCard({
             <Badge variant={event.skill_level === 1 ? "secondary" : event.skill_level === 2 ? "default" : "destructive"}>
               {event.skill_level_label}
             </Badge>
+            {cancelled && <Badge variant="destructive">Cancelled</Badge>}
             {event.venue_booked && (
               <Badge variant="outline">Venue Booked</Badge>
             )}
@@ -196,7 +192,7 @@ export function GameEventCard({
                 )}
               </Button>
             )}
-            {isParticipating && (
+            {isParticipating && !isOrganizer && (
               <Button
                 onClick={(e) => handleLeave(e)}
                 disabled={isLeaving}
@@ -224,15 +220,10 @@ export function GameEventCard({
                 <Avatar key={participant.id} aria-label={participant.name || 'Participant'} className="h-6 w-6">
                   <AvatarImage
                     alt={participant.name || 'Participant'}
-                    src={participant.avatar ?
-                      (participant.avatar.startsWith('http') ?
-                        participant.avatar :
-                        getStorageUrlSafe(participant.avatar)
-                      ) : undefined
-                    }
+                    src={avatarImageSrc(participant.avatar)}
                   />
                   <AvatarFallback className="text-xs">
-                    {participant.name?.split(' ').map(n => n[0]).join('') || '??'}
+                    {avatarInitials(participant.name, '??')}
                   </AvatarFallback>
                 </Avatar>
               ))}

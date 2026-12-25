@@ -16,6 +16,7 @@ import AccountRecovery from './pages/AccountRecovery';
 import Eula from "./pages/Eula";
 import { RegistrationFlow } from './components/auth/RegistrationFlow';
 import { SigninFlow } from './components/auth/SigninFlow';
+import { CanonicalTags } from '@/components/CanonicalTags';
 
 const Home = lazy(() => import("./pages/Home"));
 const Discussion = lazy(() => import("./pages/Discussion"));
@@ -157,6 +158,7 @@ const App = () => (
         <Toaster />
         <Sonner />
         <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+          <CanonicalTags />
           <AppRoutes />
         </BrowserRouter>
       </AuthProvider>

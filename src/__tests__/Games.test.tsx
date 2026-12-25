@@ -309,7 +309,7 @@ describe('Games Component', () => {
     const leaveButtons = screen.getAllByText('Leave');
     fireEvent.click(leaveButtons[0]);
 
-    expect(mockLeaveEvent).toHaveBeenCalledWith(1);
+    expect(mockLeaveEvent).toHaveBeenCalledWith(2);
   });
 
   it('shows loading state when joining a game', async () => {
@@ -354,7 +354,8 @@ describe('Games Component', () => {
     await waitFor(() => {
       expect(screen.getByText('Football Match')).toBeInTheDocument();
       expect(screen.getByText('Central Park')).toBeInTheDocument();
-      expect(screen.getByText('Tomorrow')).toBeInTheDocument();
+      expect(screen.getByText(/25 Dec 2023/)).toBeInTheDocument();
+      expect(screen.getByText(/Tomorrow/)).toBeInTheDocument();
       expect(screen.getByText('5')).toBeInTheDocument();
       expect(screen.getByText('/ 10')).toBeInTheDocument();
       expect(screen.getByText('Beginner')).toBeInTheDocument();

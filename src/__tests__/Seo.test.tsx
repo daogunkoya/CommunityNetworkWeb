@@ -25,6 +25,8 @@ it('publishes the requested title, description, canonical URL, and social tags',
   expect(html).toContain('name="twitter:description"');
   expect(html).toContain('name="twitter:image" content="https://matchgrinder.com/og-image.png"');
   expect(html).toContain('"@type": "Organization"');
+  expect(html).toContain('https://matchgrinder.com/matchgrinder-logo-512.png');
+  expect(html).toContain('href="/apple-touch-icon.png"');
   expect(html).toContain('"@type": "SoftwareApplication"');
   expect(html).not.toContain('lindyEmbed.js');
   const lindy = readFileSync(resolve(root, 'src/lib/lindy.ts'), 'utf8');
@@ -32,9 +34,12 @@ it('publishes the requested title, description, canonical URL, and social tags',
 });
 
 it('lists the public indexable routes in the sitemap and robots file', () => {
-  for (const path of ['/', '/signin', '/register', '/privacy', '/terms', '/eula', '/contact']) {
+  for (const path of ['/', '/privacy', '/terms', '/eula', '/contact']) {
     expect(sitemap).toContain(`https://matchgrinder.com${path === '/' ? '/' : path}`);
   }
+  expect(sitemap).not.toContain('https://matchgrinder.com/signin');
+  expect(sitemap).not.toContain('https://matchgrinder.com/register');
+  expect(sitemap).toContain('https://matchgrinder.com/delete-account');
   expect(robots).toContain('Sitemap: https://matchgrinder.com/sitemap.xml');
 });
 

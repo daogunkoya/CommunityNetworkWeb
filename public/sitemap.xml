@@ -4,12 +4,6 @@
     <loc>https://matchgrinder.com/</loc>
   </url>
   <url>
-    <loc>https://matchgrinder.com/signin</loc>
-  </url>
-  <url>
-    <loc>https://matchgrinder.com/register</loc>
-  </url>
-  <url>
     <loc>https://matchgrinder.com/privacy</loc>
   </url>
   <url>
@@ -20,5 +14,8 @@
   </url>
   <url>
     <loc>https://matchgrinder.com/contact</loc>
+  </url>
+  <url>
+    <loc>https://matchgrinder.com/delete-account</loc>
   </url>
 </urlset>
