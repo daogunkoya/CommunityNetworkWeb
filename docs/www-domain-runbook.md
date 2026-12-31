@@ -15,6 +15,14 @@ Placeholders below are names and public values only. Do not paste API keys, cert
 - HTTP `www` already 301-redirects to `https://matchgrinder.com$request_uri` once DNS reaches the host.
 - The HTTPS `www` server block in that file is commented out so `nginx -t` and a reload stay safe while the certificate still lacks `www`.
 
+## Deploying this config before the www certificate step
+
+Deploying `deploy/nginx/matchgrinder.conf` before the www certificate is expanded leaves the HTTPS `www` server block commented out. In that state there is **no HTTPS www redirect**.
+
+Once DNS points `www.matchgrinder.com` at the server, `https://www.matchgrinder.com` is then handled by the default HTTPS apex server. That request serves the site with **HTTP 200** instead of **301-redirecting** to `https://matchgrinder.com`. HTTP `www` still 301-redirects.
+
+Do DNS, `certbot --expand`, and enabling the HTTPS www block **in one sitting**. Do not leave `www` resolving to the host while the HTTPS www block is still commented.
+
 ## 1. Route 53 record
 
 In the public hosted zone for `matchgrinder.com`, create **one** of:
@@ -94,7 +102,9 @@ curl -sI http://www.matchgrinder.com/games
 # The Server header should not include an nginx version after this config is loaded.
 ```
 
-HTTPS to `www` will fail name checks until the certificate is expanded. That is expected.
+Until the certificate covers `www` **and** the HTTPS www block is enabled, do not treat HTTPS `www` as redirected. After DNS answers and before that block is enabled, `https://www.matchgrinder.com` can serve the apex site with HTTP 200.
+
+Complete sections 3 and 4 in the same sitting as this DNS change.
 
 ## 3. Expand the Let's Encrypt certificate
 
@@ -132,15 +142,19 @@ echo | openssl s_client -connect matchgrinder.com:443 -servername matchgrinder.c
 
 If Certbot rewrites the apex server block, re-check that `deploy/nginx/matchgrinder.conf` settings you care about are still present (`server_tokens off`, `/assets/` cache rules, `/api` handling) before the next reload.
 
-## 4. Enable the www HTTPS server block
+## 4. Enable the www HTTPS server block immediately after certbot
 
-Only after DNS answers and the certificate SAN includes `www.matchgrinder.com`:
+**Immediately after `certbot --expand` succeeds**, uncomment the HTTPS `www.matchgrinder.com` server block. Do not stop after the certificate step. The very next actions are: uncomment the block, then `sudo nginx -t`, then reload.
 
-1. Install or refresh the prepared files if they are not already live:
-   - `deploy/nginx/matchgrinder-security-headers.conf` → `/etc/nginx/snippets/matchgrinder-security-headers.conf`
-   - `deploy/nginx/matchgrinder.conf` → the live site config (often `/etc/nginx/sites-available/` or `/etc/nginx/conf.d/`)
-2. Edit the live copy and uncomment the HTTPS `www.matchgrinder.com` server block. Leave the HTTP `www` redirect in place.
-3. Test and reload:
+The prepared config (with the HTTPS www block still commented) should already be live before certbot. If it is not, install it first, reload, then run certbot, then uncomment:
+
+- `deploy/nginx/matchgrinder-security-headers.conf` → `/etc/nginx/snippets/matchgrinder-security-headers.conf`
+- `deploy/nginx/matchgrinder.conf` → the live site config (often `/etc/nginx/sites-available/` or `/etc/nginx/conf.d/`)
+
+Then, as soon as the certificate SAN includes `www.matchgrinder.com`:
+
+1. Edit the live copy and uncomment the HTTPS `www.matchgrinder.com` server block. Leave the HTTP `www` redirect in place.
+2. Test and reload straight away:
 
 ```bash
 sudo nginx -t
@@ -149,7 +163,7 @@ sudo systemctl reload nginx
 
 `nginx -t` must succeed before reload. If it fails, do not reload; fix the config or restore the previous file.
 
-Until this uncomment step, keep the HTTPS www block commented. HTTP www can redirect as soon as DNS and the prepared config are live.
+Until that uncomment, `nginx -t` and reload stay safe, but HTTPS `www` does not 301-redirect. After DNS points `www` at the server, leaving the block commented means `https://www.matchgrinder.com` serves the site with HTTP 200. Enable the block in the same sitting as DNS and `certbot --expand`.
 
 ## 5. Verification curls
 
