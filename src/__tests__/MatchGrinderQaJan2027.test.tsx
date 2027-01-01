@@ -599,6 +599,38 @@ it('ignores a pending notification result after the signed-in user changes', asy
   expect(screen.queryByText('9')).not.toBeInTheDocument();
 });
 
+it('keeps the unread badge when the same signed-in user profile refreshes', async () => {
+  vi.mocked(notificationsService.list).mockResolvedValue({ unread_count: 3, notifications: [] });
+  const view = render(
+    <MemoryRouter>
+      <TopHeader />
+    </MemoryRouter>,
+  );
+
+  expect(await screen.findByText('3')).toBeInTheDocument();
+  expect(notificationsService.list).toHaveBeenCalledTimes(1);
+
+  mockUseAuth.mockReturnValue({
+    user: { id: 1, email: 'alex@example.com', first_name: 'Alexandra', last_name: 'Host' },
+    isLoggedIn: true,
+    loading: false,
+    setUser: vi.fn(),
+    signUp: vi.fn(),
+    signIn: vi.fn(),
+    signOut: vi.fn(),
+    signOutLocally: vi.fn(),
+    signOutOthers: vi.fn(),
+  });
+  view.rerender(
+    <MemoryRouter>
+      <TopHeader />
+    </MemoryRouter>,
+  );
+
+  expect(screen.getByText('3')).toBeInTheDocument();
+  expect(notificationsService.list).toHaveBeenCalledTimes(1);
+});
+
 it('keeps Google sign-in, auth_type 2, the new-account date of birth step, and the 13+ minimum age', async () => {
   mockUseAuth.mockReturnValue({
     user: null, loading: false, isLoggedIn: false, setUser: vi.fn(), signUp: vi.fn(), signIn: vi.fn(),

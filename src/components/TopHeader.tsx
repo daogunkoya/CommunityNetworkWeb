@@ -43,8 +43,9 @@ export function TopHeader() {
   const [notificationsError, setNotificationsError] = useState(false);
   const notificationRequestId = useRef(0);
   const notificationLoadRef = useRef<Promise<void> | null>(null);
-  const notificationUserId = useRef<number | string | null>(user?.id ?? null);
-  notificationUserId.current = user?.id ?? null;
+  const signedInUserId = user?.id ?? null;
+  const notificationUserId = useRef<number | string | null>(signedInUserId);
+  notificationUserId.current = signedInUserId;
 
   const loadNotifications = (silent = false, force = false) => {
     if (!user) return Promise.resolve();
@@ -85,7 +86,7 @@ export function TopHeader() {
     setNotifications([]);
     setUnreadCount(0);
     setNotificationsError(false);
-    if (!user) return;
+    if (signedInUserId == null) return;
     void loadNotifications();
     const interval = window.setInterval(() => { void loadNotifications(true); }, 60000);
     const onFocus = () => { void loadNotifications(true); };
@@ -96,7 +97,7 @@ export function TopHeader() {
       window.clearInterval(interval);
       window.removeEventListener('focus', onFocus);
     };
-  }, [user]);
+  }, [signedInUserId]);
 
   const openNotification = async (notification: AppNotification) => {
     setNotificationsOpen(false);
