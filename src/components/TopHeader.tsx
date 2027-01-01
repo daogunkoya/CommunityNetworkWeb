@@ -43,50 +43,56 @@ export function TopHeader() {
   const [notificationsError, setNotificationsError] = useState(false);
   const notificationRequestId = useRef(0);
   const notificationLoadRef = useRef<Promise<void> | null>(null);
+  const notificationUserId = useRef<number | string | null>(user?.id ?? null);
+  notificationUserId.current = user?.id ?? null;
 
   const loadNotifications = (silent = false, force = false) => {
     if (!user) return Promise.resolve();
     if (notificationLoadRef.current && !force) return notificationLoadRef.current;
 
     const requestId = ++notificationRequestId.current;
+    const userId = user.id;
     if (!silent) setNotificationsLoading(true);
 
     const request = (async () => {
       try {
         const result = await notificationsService.list();
         if (requestId !== notificationRequestId.current) return;
+        if (notificationUserId.current !== userId) return;
         setNotifications(result.notifications);
         setUnreadCount(result.unread_count);
         setNotificationsError(false);
       } catch {
         if (requestId !== notificationRequestId.current) return;
+        if (notificationUserId.current !== userId) return;
         setNotificationsError(true);
         if (!silent) setNotifications([]);
       } finally {
         if (requestId === notificationRequestId.current && !silent) {
           setNotificationsLoading(false);
         }
+        if (notificationLoadRef.current === request) notificationLoadRef.current = null;
       }
     })();
 
-    notificationLoadRef.current = request.finally(() => {
-      if (notificationLoadRef.current === request) notificationLoadRef.current = null;
-    });
-    return notificationLoadRef.current;
+    notificationLoadRef.current = request;
+    return request;
   };
 
   useEffect(() => {
-    if (!user) {
-      setNotifications([]);
-      setUnreadCount(0);
-      setNotificationsError(false);
-      return;
-    }
+    notificationRequestId.current += 1;
+    notificationLoadRef.current = null;
+    setNotifications([]);
+    setUnreadCount(0);
+    setNotificationsError(false);
+    if (!user) return;
     void loadNotifications();
     const interval = window.setInterval(() => { void loadNotifications(true); }, 60000);
     const onFocus = () => { void loadNotifications(true); };
     window.addEventListener('focus', onFocus);
     return () => {
+      notificationRequestId.current += 1;
+      notificationLoadRef.current = null;
       window.clearInterval(interval);
       window.removeEventListener('focus', onFocus);
     };

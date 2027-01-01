@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { vi } from 'vitest';
@@ -116,6 +116,10 @@ function LocationProbe() {
   const location = useLocation();
   return <div>path:{location.pathname}{location.search}</div>;
 }
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -509,6 +513,90 @@ it('marks a notification-opened conversation read and reopens it when the same l
   fireEvent.click(screen.getByRole('button', { name: 'Open chat' }));
   expect(await screen.findByRole('heading', { name: 'Sam Chat' })).toBeInTheDocument();
   await waitFor(() => expect(post).toHaveBeenCalledWith('/conversations/15/read'));
+});
+
+it('refreshes the unread badge on each 60s interval and on window focus', async () => {
+  vi.useFakeTimers();
+  vi.mocked(notificationsService.list)
+    .mockResolvedValueOnce({ unread_count: 1, notifications: [] })
+    .mockResolvedValueOnce({ unread_count: 2, notifications: [] })
+    .mockResolvedValueOnce({ unread_count: 3, notifications: [] })
+    .mockResolvedValueOnce({ unread_count: 4, notifications: [] })
+    .mockResolvedValueOnce({ unread_count: 5, notifications: [] });
+
+  render(
+    <MemoryRouter>
+      <TopHeader />
+    </MemoryRouter>,
+  );
+
+  await act(async () => { await Promise.resolve(); });
+  expect(screen.getByText('1')).toBeInTheDocument();
+
+  for (const count of ['2', '3', '4']) {
+    await act(async () => { vi.advanceTimersByTime(60000); await Promise.resolve(); });
+    expect(screen.getByText(count)).toBeInTheDocument();
+  }
+
+  await act(async () => { fireEvent.focus(window); await Promise.resolve(); });
+  expect(screen.getByText('5')).toBeInTheDocument();
+  expect(notificationsService.list).toHaveBeenCalledTimes(5);
+});
+
+it('retries in the background after a failed first notification load', async () => {
+  vi.useFakeTimers();
+  vi.mocked(notificationsService.list)
+    .mockRejectedValueOnce(new Error('Unavailable'))
+    .mockResolvedValueOnce({ unread_count: 2, notifications: [] });
+
+  render(
+    <MemoryRouter>
+      <TopHeader />
+    </MemoryRouter>,
+  );
+
+  await act(async () => { await Promise.resolve(); });
+  expect(screen.queryByText('2')).not.toBeInTheDocument();
+
+  await act(async () => { vi.advanceTimersByTime(60000); await Promise.resolve(); });
+  expect(screen.getByText('2')).toBeInTheDocument();
+  expect(notificationsService.list).toHaveBeenCalledTimes(2);
+});
+
+it('ignores a pending notification result after the signed-in user changes', async () => {
+  let resolveFirst: ((value: { notifications: never[]; unread_count: number }) => void) | undefined;
+  vi.mocked(notificationsService.list)
+    .mockImplementationOnce(() => new Promise(resolve => { resolveFirst = resolve; }))
+    .mockResolvedValueOnce({ unread_count: 2, notifications: [] });
+
+  const view = render(
+    <MemoryRouter>
+      <TopHeader />
+    </MemoryRouter>,
+  );
+
+  await waitFor(() => expect(notificationsService.list).toHaveBeenCalledTimes(1));
+  mockUseAuth.mockReturnValue({
+    user: { id: 2, email: 'other@example.com', first_name: 'Other', last_name: 'User' },
+    isLoggedIn: true,
+    loading: false,
+    setUser: vi.fn(),
+    signUp: vi.fn(),
+    signIn: vi.fn(),
+    signOut: vi.fn(),
+    signOutLocally: vi.fn(),
+    signOutOthers: vi.fn(),
+  });
+  view.rerender(
+    <MemoryRouter>
+      <TopHeader />
+    </MemoryRouter>,
+  );
+
+  expect(await screen.findByText('2')).toBeInTheDocument();
+  resolveFirst?.({ notifications: [], unread_count: 9 });
+  await waitFor(() => expect(screen.getByText('2')).toBeInTheDocument());
+  expect(screen.queryByText('9')).not.toBeInTheDocument();
 });
 
 it('keeps Google sign-in, auth_type 2, the new-account date of birth step, and the 13+ minimum age', async () => {
