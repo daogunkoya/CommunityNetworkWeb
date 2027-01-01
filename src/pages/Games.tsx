@@ -299,7 +299,6 @@ export default function Games() {
                 <SelectItem value="1">Beginner</SelectItem>
                 <SelectItem value="2">Intermediate</SelectItem>
                 <SelectItem value="3">Advanced</SelectItem>
-                <SelectItem value="4">Expert</SelectItem>
               </SelectContent>
             </Select>
 
