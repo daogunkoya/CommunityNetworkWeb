@@ -33,6 +33,20 @@ export function venueFieldsFromEvent(event: Pick<GameEvent, 'location' | 'addres
   };
 }
 
+export function clearedVenueDetails() {
+  return {
+    address: '',
+    city: '',
+    state: '',
+    postal_code: '',
+    country: '',
+    latitude: null,
+    longitude: null,
+    community_name: '',
+    borough: '',
+  };
+}
+
 function optionalVenueText(value: unknown): string | undefined {
   if (value == null) return undefined;
   const trimmed = String(value).trim();
@@ -70,21 +84,24 @@ function omitVenueFields(payload: UpdateGameEventData) {
   for (const field of VENUE_COORD_FIELDS) delete payload[field];
 }
 
-function assignPresentVenueFields(payload: UpdateGameEventData, formData: CreateGameEventData) {
+function assignChangedVenueFields(payload: UpdateGameEventData, formData: CreateGameEventData, clearMissing: boolean) {
   omitVenueFields(payload);
   for (const field of VENUE_TEXT_FIELDS) {
     const value = optionalVenueText(formData[field]);
     if (value) payload[field] = value;
+    else if (clearMissing) payload[field] = null;
   }
   for (const field of VENUE_COORD_FIELDS) {
     const value = optionalVenueCoord(formData[field]);
     if (value !== undefined) payload[field] = value;
+    else if (clearMissing) payload[field] = null;
   }
 }
 
 /**
- * Create always needs a location. On edit, send venue fields only when the venue
- * changed, and never send empty strings or nulls for values the form does not have.
+ * Create always needs a location. On edit, omit venue fields when the venue is
+ * unchanged. When the venue changed, send the new location and null any venue
+ * field the form does not have so API PR #5 can clear stale stored values.
  */
 export function buildGameEventWritePayload(
   formData: CreateGameEventData,
@@ -100,6 +117,6 @@ export function buildGameEventWritePayload(
     return payload;
   }
 
-  assignPresentVenueFields(payload, formData);
+  assignChangedVenueFields(payload, formData, Boolean(originalEvent));
   return payload;
 }

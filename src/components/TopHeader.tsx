@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { notificationsService, type AppNotification } from '@/services/notifications';
 import { Bell, User, LogOut, Settings, UserPlus, LogIn, Home, MessageSquare, Trophy, Calendar, MessageCircle, CheckCircle, Menu, X } from 'lucide-react';
 import { MatchGrinderLogo } from './MatchGrinderLogo';
@@ -40,20 +40,40 @@ export function TopHeader() {
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [notificationsLoading, setNotificationsLoading] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [notificationsError, setNotificationsError] = useState(false);
 
-  const loadNotifications = async () => {
+  const loadNotifications = async (silent = false) => {
     if (!user) return;
-    setNotificationsLoading(true);
+    if (!silent) setNotificationsLoading(true);
     try {
       const result = await notificationsService.list();
       setNotifications(result.notifications);
       setUnreadCount(result.unread_count);
+      setNotificationsError(false);
     } catch {
-      setNotifications([]);
+      setNotificationsError(true);
+      if (!silent) setNotifications([]);
     } finally {
-      setNotificationsLoading(false);
+      if (!silent) setNotificationsLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (!user) {
+      setNotifications([]);
+      setUnreadCount(0);
+      setNotificationsError(false);
+      return;
+    }
+    void loadNotifications();
+    const interval = window.setInterval(() => { void loadNotifications(true); }, 60000);
+    const onFocus = () => { void loadNotifications(true); };
+    window.addEventListener('focus', onFocus);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener('focus', onFocus);
+    };
+  }, [user]);
 
   const openNotification = async (notification: AppNotification) => {
     setNotificationsOpen(false);
@@ -220,6 +240,17 @@ export function TopHeader() {
                   </div>
                   {notificationsLoading ? (
                     <div className="px-3 py-4 text-sm text-gray-500">Loading notifications...</div>
+                  ) : notificationsError ? (
+                    <div className="px-3 py-4 space-y-2">
+                      <p className="text-sm text-red-600">Couldn't load notifications.</p>
+                      <button
+                        type="button"
+                        className="text-xs text-blue-600 hover:underline"
+                        onClick={() => { void loadNotifications(); }}
+                      >
+                        Retry
+                      </button>
+                    </div>
                   ) : notifications.length === 0 ? (
                     <div className="px-3 py-4 text-sm text-gray-500">No notifications yet.</div>
                   ) : (

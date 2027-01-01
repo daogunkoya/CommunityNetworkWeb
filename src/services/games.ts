@@ -77,7 +77,16 @@ export interface CreateGameEventData {
   venue_booked?: boolean;
 }
 
-export interface UpdateGameEventData extends Partial<CreateGameEventData> {}
+export interface UpdateGameEventData extends Partial<Omit<CreateGameEventData, 'location' | 'address' | 'city' | 'state' | 'postal_code' | 'country' | 'latitude' | 'longitude'>> {
+  location?: string | null;
+  address?: string | null;
+  city?: string | null;
+  state?: string | null;
+  postal_code?: string | null;
+  country?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+}
 
 export interface GameEventFilters {
   sport?: string;

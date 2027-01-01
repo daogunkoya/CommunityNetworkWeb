@@ -10,7 +10,7 @@ import { Loader2, Calendar, MapPin, Users, Trophy, X } from 'lucide-react';
 import { gameService, CreateGameEventData, GameEvent } from '@/services/games';
 import discussionsService from '@/services/discussions';
 import AddressInput from '@/components/ui/AddressInput';
-import { buildGameEventWritePayload, clampGameSkillLevel, GAME_SKILL_LEVELS, venueFieldsFromEvent } from '@/lib/gameVenue';
+import { buildGameEventWritePayload, clampGameSkillLevel, clearedVenueDetails, GAME_SKILL_LEVELS, venueFieldsFromEvent } from '@/lib/gameVenue';
 
 interface CreateGameEventModalProps {
   open: boolean;
@@ -142,6 +142,17 @@ export function CreateGameEventModal({ open, onOpenChange, onGameCreated, event 
     }));
   };
 
+  const handleLocationTyped = (value: string) => {
+    setFormData(prev => {
+      if (!event) return { ...prev, location: value };
+      const loadedLocation = (event.location || '').trim();
+      if (value.trim() === loadedLocation) {
+        return { ...prev, ...venueFieldsFromEvent(event), location: value };
+      }
+      return { ...prev, ...clearedVenueDetails(), location: value };
+    });
+  };
+
   const handleAddressSelect = (address: any) => {
     setSelectedAddress(address);
     setFormData(prev => ({
@@ -248,7 +259,7 @@ export function CreateGameEventModal({ open, onOpenChange, onGameCreated, event 
           <div className="space-y-2">
             <AddressInput
               value={formData.location}
-              onChange={(value) => handleInputChange('location', value)}
+              onChange={handleLocationTyped}
               onAddressSelect={handleAddressSelect}
               placeholder="Enter game venue or location"
               label="Game Location *"

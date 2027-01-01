@@ -14,7 +14,9 @@ import { api } from '@/services/api';
 import { authService } from '@/services/auth';
 import { isAtLeastMinimumAge } from '@/lib/age';
 import { buildGameEventWritePayload, venueFieldsFromEvent } from '@/lib/gameVenue';
-import { mapNotificationUrl, notificationHref } from '@/lib/notificationLinks';
+import { mapNotificationUrl, notificationBody, notificationHref } from '@/lib/notificationLinks';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { SigninFlow } from '@/components/auth/SigninFlow';
 
 vi.mock('@/hooks/useAuth');
@@ -100,7 +102,7 @@ function renderGames() {
 
 function LocationProbe() {
   const location = useLocation();
-  return <div>path:{location.pathname}</div>;
+  return <div>path:{location.pathname}{location.search}</div>;
 }
 
 beforeEach(() => {
@@ -286,11 +288,44 @@ it('sends changed venue fields together and never posts empty strings or null co
     starts_at: '2027-01-10T18:00',
   }, original);
   expect(partialChange.location).toBe('Typed Court');
-  expect(partialChange).not.toHaveProperty('latitude');
-  expect(partialChange).not.toHaveProperty('longitude');
-  expect(partialChange).not.toHaveProperty('address');
-  expect(partialChange).not.toHaveProperty('city');
+  expect(partialChange.latitude).toBeNull();
+  expect(partialChange.longitude).toBeNull();
+  expect(partialChange.address).toBeNull();
+  expect(partialChange.city).toBeNull();
+  expect(partialChange.state).toBeNull();
+  expect(partialChange.postal_code).toBeNull();
+  expect(partialChange.country).toBeNull();
   expect(venueFieldsFromEvent(joinedGame).city).toBe('York');
+});
+
+it('clears stale venue details when a different location is typed without a suggestion', async () => {
+  const update = vi.spyOn(gameService, 'updateEvent').mockResolvedValue(joinedGame);
+  render(
+    <MemoryRouter>
+      <CreateGameEventModal
+        open
+        event={{ ...joinedGame, game_type_id: 3, organiser }}
+        onOpenChange={vi.fn()}
+        onGameCreated={vi.fn()}
+      />
+    </MemoryRouter>,
+  );
+
+  const locationInput = await screen.findByDisplayValue('York Courts');
+  fireEvent.change(locationInput, { target: { value: 'Hyde Park' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+  await waitFor(() => expect(update).toHaveBeenCalled());
+  expect(update.mock.calls[0][1]).toEqual(expect.objectContaining({
+    location: 'Hyde Park',
+    address: null,
+    city: null,
+    state: null,
+    postal_code: null,
+    country: null,
+    latitude: null,
+    longitude: null,
+  }));
 });
 
 it('maps API notification URLs onto the web routes and prefers structured ids', () => {
@@ -301,6 +336,42 @@ it('maps API notification URLs onto the web routes and prefers structured ids', 
   expect(notificationHref({ url: '/games/12', game_id: 12, target_type: 'game', target_id: 12 })).toBe('/games/12');
   expect(notificationHref({ url: null, tournament_id: 8, type: 'tournament_updated' })).toBe('/tournament/8');
   expect(notificationHref({ data: { url: '/discussions/19', discussion_id: 19 } })).toBe('/discussion/19');
+  expect(notificationHref({ type: 'new_message', conversation_id: 15 })).toBe('/messages?conversation=15');
+  expect(notificationHref({ url: '/messages/15' })).toBe('/messages?conversation=15');
+  expect(notificationHref({ type: 'game_cancelled', game_event_id: 31, reason: 'Weather' })).toBe('/games/31');
+});
+
+it('shows cancellation reason text when the payload has no body', () => {
+  expect(notificationBody({ type: 'game_cancelled', reason: 'The organiser deleted the game.' })).toBe('The organiser deleted the game.');
+});
+
+it('shows the unread badge before the bell is opened', async () => {
+  vi.mocked(notificationsService.list).mockResolvedValue({
+    unread_count: 3,
+    notifications: [],
+  });
+  render(
+    <MemoryRouter>
+      <TopHeader />
+    </MemoryRouter>,
+  );
+  expect(await screen.findByText('3')).toBeInTheDocument();
+  expect(notificationsService.list).toHaveBeenCalled();
+});
+
+it('shows a retryable error when notifications fail to load', async () => {
+  vi.mocked(notificationsService.list).mockRejectedValue(new Error('Unavailable'));
+  render(
+    <MemoryRouter>
+      <TopHeader />
+    </MemoryRouter>,
+  );
+  fireEvent.pointerDown(screen.getByRole('button', { name: 'Notifications' }), { button: 0, ctrlKey: false });
+  expect(await screen.findByText("Couldn't load notifications.")).toBeInTheDocument();
+  expect(screen.queryByText('No notifications yet.')).not.toBeInTheDocument();
+  vi.mocked(notificationsService.list).mockResolvedValue({ notifications: [], unread_count: 0 });
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  expect(await screen.findByText('No notifications yet.')).toBeInTheDocument();
 });
 
 it('opens mapped notification links from the header list', async () => {
@@ -342,6 +413,13 @@ it('opens mapped notification links from the header list', async () => {
   fireEvent.click(screen.getByText('New Reply'));
   expect(await screen.findByText('path:/discussion/44')).toBeInTheDocument();
   expect(notificationsService.markAsRead).toHaveBeenCalledWith('n-disc');
+});
+
+it('allows /discussions/:id in nginx while keeping unknown routes on the 404 handler', () => {
+  const conf = readFileSync(resolve(__dirname, '../..', 'deploy/nginx/matchgrinder.conf'), 'utf8');
+  expect(conf).toContain('discussions?(/[^/]+)?');
+  expect(conf).toContain('try_files $uri @spa_404');
+  expect(conf).toContain('return 404');
 });
 
 it('keeps Google sign-in, auth_type 2, the new-account date of birth step, and the 13+ minimum age', async () => {

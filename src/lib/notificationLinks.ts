@@ -1,8 +1,11 @@
 export interface NotificationLinkSource {
   url?: string | null;
   game_id?: number | string | null;
+  game_event_id?: number | string | null;
   discussion_id?: number | string | null;
   tournament_id?: number | string | null;
+  conversation_id?: number | string | null;
+  reason?: string | null;
   target_type?: string | null;
   target_id?: number | string | null;
   type?: string | null;
@@ -61,6 +64,9 @@ export function mapNotificationUrl(url: string | null | undefined): string | nul
   const tournament = path.match(/^\/tournament\/([^/?#]+)/i);
   if (tournament) return `/tournament/${tournament[1]}`;
 
+  const messages = path.match(/^\/messages\/([^/?#]+)/i);
+  if (messages) return `/messages?conversation=${messages[1]}`;
+
   return path;
 }
 
@@ -72,12 +78,24 @@ export function notificationHref(notification: NotificationLinkSource | null | u
   const targetType = String(source.target_type || '').toLowerCase();
   const targetId = firstPresent(source.target_id);
   const discussionId = firstPresent(source.discussion_id, targetType === 'discussion' ? targetId : null);
-  const gameId = firstPresent(source.game_id, targetType === 'game' ? targetId : null);
+  const gameId = firstPresent(
+    source.game_id,
+    source.game_event_id,
+    targetType === 'game' ? targetId : null,
+  );
   const tournamentId = firstPresent(source.tournament_id, targetType === 'tournament' ? targetId : null);
+  const conversationId = firstPresent(
+    source.conversation_id,
+    targetType === 'conversation' || targetType === 'message' ? targetId : null,
+  );
+  const type = String(source.type || '').toLowerCase();
 
   if (discussionId) return `/discussion/${discussionId}`;
   if (gameId) return `/games/${gameId}`;
   if (tournamentId) return `/tournament/${tournamentId}`;
+  if (conversationId || type === 'new_message') {
+    return conversationId ? `/messages?conversation=${conversationId}` : '/messages';
+  }
 
   const mapped = mapNotificationUrl(typeof source.url === 'string' ? source.url : null);
   if (mapped) return mapped;
@@ -95,5 +113,10 @@ export function notificationTitle(notification: NotificationLinkSource | null | 
 export function notificationBody(notification: NotificationLinkSource | null | undefined): string {
   if (!notification) return '';
   const nested = asRecord(notification.data);
-  return String(nested.body || nested.message || '');
+  const body = nested.body || nested.message || (notification as { body?: unknown }).body || '';
+  const reason = nested.reason || (notification as { reason?: unknown }).reason || '';
+  const bodyText = body ? String(body) : '';
+  const reasonText = reason ? String(reason) : '';
+  if (bodyText && reasonText && !bodyText.includes(reasonText)) return `${bodyText} ${reasonText}`;
+  return bodyText || reasonText;
 }
