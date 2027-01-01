@@ -10,6 +10,7 @@ import { Loader2, Calendar, MapPin, Users, Trophy, X } from 'lucide-react';
 import { gameService, CreateGameEventData, GameEvent } from '@/services/games';
 import discussionsService from '@/services/discussions';
 import AddressInput from '@/components/ui/AddressInput';
+import { buildGameEventUpdatePayload, toGameDateTimeLocal } from '@/lib/gameEventUpdate';
 
 interface CreateGameEventModalProps {
   open: boolean;
@@ -37,11 +38,6 @@ const emptyForm = (): CreateGameEventData => ({
   waiting_list_enabled: false,
   notes: '',
 });
-
-function toDateTimeLocal(value?: string) {
-  if (!value) return '';
-  return value.replace(' ', 'T').slice(0, 16);
-}
 
 interface GameType {
   id: number;
@@ -78,7 +74,7 @@ export function CreateGameEventModal({ open, onOpenChange, onGameCreated, event 
         longitude: event.longitude ?? null,
         community_name: event.community?.name || '',
         borough: event.borough || '',
-        starts_at: toDateTimeLocal(event.starts_at),
+        starts_at: toGameDateTimeLocal(event.starts_at),
         venue_booked: !!event.venue_booked,
         max_participants: event.max_participants || 10,
         waiting_list_enabled: !!event.waiting_list_enabled,
@@ -120,7 +116,7 @@ export function CreateGameEventModal({ open, onOpenChange, onGameCreated, event 
 
     try {
       if (event) {
-        await gameService.updateEvent(event.id, formData);
+        await gameService.updateEvent(event.id, buildGameEventUpdatePayload(event, formData));
       } else {
         await gameService.createEvent(formData);
       }
@@ -240,7 +236,7 @@ export function CreateGameEventModal({ open, onOpenChange, onGameCreated, event 
               value={formData.skill_level.toString()}
               onValueChange={(value) => handleInputChange('skill_level', parseInt(value))}
             >
-              <SelectTrigger>
+              <SelectTrigger aria-label="Skill level">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
