@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Send, MessageCircle, Users, Search, Plus, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -299,7 +299,9 @@ const CreateConversationModal = ({
 
 export default function Messages() {
   const [searchParams] = useSearchParams();
+  const location = useLocation();
   const conversationParam = Number(searchParams.get('conversation'));
+  const conversationOpenNonce = searchParams.get('open') || location.key;
   const [selectedChat, setSelectedChat] = useState<number | null>(
     Number.isFinite(conversationParam) && conversationParam > 0 ? conversationParam : null,
   );
@@ -446,9 +448,9 @@ export default function Messages() {
 
   useEffect(() => {
     if (Number.isFinite(conversationParam) && conversationParam > 0) {
-      setSelectedChat(conversationParam);
+      void handleConversationSelect(conversationParam);
     }
-  }, [conversationParam]);
+  }, [conversationParam, conversationOpenNonce]);
 
   // Auto-select first conversation if none selected
   useEffect(() => {

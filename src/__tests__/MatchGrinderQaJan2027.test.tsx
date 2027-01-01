@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { vi } from 'vitest';
 import Games from '@/pages/Games';
 import { CreateGameEventModal } from '@/components/CreateGameEventModal';
@@ -18,6 +18,8 @@ import { mapNotificationUrl, notificationBody, notificationHref } from '@/lib/no
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { SigninFlow } from '@/components/auth/SigninFlow';
+import Messages from '@/pages/Messages';
+import messagesService from '@/services/messages';
 
 vi.mock('@/hooks/useAuth');
 vi.mock('@/hooks/useGames');
@@ -25,6 +27,16 @@ vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock('@/services/discussions', () => ({
   default: {
     getAvailableGameTypes: vi.fn(),
+  },
+}));
+vi.mock('@/services/messages', () => ({
+  default: {
+    getConversations: vi.fn(),
+    getMessages: vi.fn(),
+    sendMessage: vi.fn(),
+    startTyping: vi.fn(),
+    stopTyping: vi.fn(),
+    getTypingUsers: vi.fn(),
   },
 }));
 vi.mock('@/services/notifications', () => ({
@@ -132,6 +144,14 @@ beforeEach(() => {
   vi.mocked(notificationsService.list).mockResolvedValue({ notifications: [], unread_count: 0 });
   vi.mocked(notificationsService.markAsRead).mockResolvedValue(undefined);
   vi.mocked(notificationsService.markAllAsRead).mockResolvedValue(undefined);
+  vi.mocked(messagesService.getConversations).mockResolvedValue({
+    data: [
+      { id: 15, type: 'direct', name: 'Sam Chat', unread_count: 2 },
+      { id: 16, type: 'direct', name: 'Alex Chat', unread_count: 0 },
+    ],
+  });
+  vi.mocked(messagesService.getMessages).mockResolvedValue({ data: [] });
+  vi.mocked(messagesService.getTypingUsers).mockResolvedValue({ data: [] } as never);
 });
 
 it('hides Expert from the games skill filter and keeps levels 1-3', async () => {
@@ -370,7 +390,7 @@ it('shows a retryable error when notifications fail to load', async () => {
   expect(await screen.findByText("Couldn't load notifications.")).toBeInTheDocument();
   expect(screen.queryByText('No notifications yet.')).not.toBeInTheDocument();
   vi.mocked(notificationsService.list).mockResolvedValue({ notifications: [], unread_count: 0 });
-  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Retry' }));
   expect(await screen.findByText('No notifications yet.')).toBeInTheDocument();
 });
 
@@ -417,9 +437,78 @@ it('opens mapped notification links from the header list', async () => {
 
 it('allows /discussions/:id in nginx while keeping unknown routes on the 404 handler', () => {
   const conf = readFileSync(resolve(__dirname, '../..', 'deploy/nginx/matchgrinder.conf'), 'utf8');
-  expect(conf).toContain('discussions?(/[^/]+)?');
+  expect(conf).toContain('discussion(/[^/]+)?|discussions/[^/]+');
+  expect(conf).not.toContain('discussions?(/[^/]+)?');
   expect(conf).toContain('try_files $uri @spa_404');
   expect(conf).toContain('return 404');
+});
+
+it('deduplicates in-flight notification loads and ignores a stale response', async () => {
+  let resolveFirst: ((value: { notifications: never[]; unread_count: number }) => void) | undefined;
+  vi.mocked(notificationsService.list)
+    .mockImplementationOnce(() => new Promise(resolve => { resolveFirst = resolve; }))
+    .mockResolvedValueOnce({ unread_count: 4, notifications: [] });
+
+  render(
+    <MemoryRouter>
+      <TopHeader />
+    </MemoryRouter>,
+  );
+
+  await waitFor(() => expect(notificationsService.list).toHaveBeenCalledTimes(1));
+  fireEvent.focus(window);
+  expect(notificationsService.list).toHaveBeenCalledTimes(1);
+
+  fireEvent.pointerDown(screen.getByRole('button', { name: 'Notifications' }), { button: 0, ctrlKey: false });
+  await waitFor(() => expect(notificationsService.list).toHaveBeenCalledTimes(2));
+  expect(await screen.findByText('4')).toBeInTheDocument();
+  resolveFirst?.({ notifications: [], unread_count: 1 });
+  await waitFor(() => expect(screen.getByText('4')).toBeInTheDocument());
+  expect(screen.queryByText('1')).not.toBeInTheDocument();
+});
+
+it('lets Retry be focused from the keyboard inside the notifications menu', async () => {
+  vi.mocked(notificationsService.list).mockRejectedValue(new Error('Unavailable'));
+  render(
+    <MemoryRouter>
+      <TopHeader />
+    </MemoryRouter>,
+  );
+  fireEvent.pointerDown(screen.getByRole('button', { name: 'Notifications' }), { button: 0, ctrlKey: false });
+  const retry = await screen.findByRole('menuitem', { name: 'Retry' });
+  retry.focus();
+  expect(retry).toHaveFocus();
+});
+
+it('marks a notification-opened conversation read and reopens it when the same link is pushed again', async () => {
+  const post = vi.spyOn(api, 'post').mockResolvedValue({ data: { success: true } });
+  vi.spyOn(api, 'get').mockResolvedValue({ data: { success: true, data: [] } });
+
+  function OpenConversation({ to }: { to: string }) {
+    const navigate = useNavigate();
+    return <button type="button" onClick={() => navigate(to)}>Open chat</button>;
+  }
+
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter initialEntries={['/messages?conversation=15&open=1']}>
+        <OpenConversation to="/messages?conversation=15&open=2" />
+        <Messages />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+
+  expect(await screen.findByRole('heading', { name: 'Sam Chat' })).toBeInTheDocument();
+  await waitFor(() => expect(post).toHaveBeenCalledWith('/conversations/15/read'));
+
+  fireEvent.click(screen.getByText('Alex Chat'));
+  expect(await screen.findByRole('heading', { name: 'Alex Chat' })).toBeInTheDocument();
+
+  post.mockClear();
+  fireEvent.click(screen.getByRole('button', { name: 'Open chat' }));
+  expect(await screen.findByRole('heading', { name: 'Sam Chat' })).toBeInTheDocument();
+  await waitFor(() => expect(post).toHaveBeenCalledWith('/conversations/15/read'));
 });
 
 it('keeps Google sign-in, auth_type 2, the new-account date of birth step, and the 13+ minimum age', async () => {

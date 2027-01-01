@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { notificationsService, type AppNotification } from '@/services/notifications';
 import { Bell, User, LogOut, Settings, UserPlus, LogIn, Home, MessageSquare, Trophy, Calendar, MessageCircle, CheckCircle, Menu, X } from 'lucide-react';
 import { MatchGrinderLogo } from './MatchGrinderLogo';
@@ -41,21 +41,38 @@ export function TopHeader() {
   const [notificationsLoading, setNotificationsLoading] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [notificationsError, setNotificationsError] = useState(false);
+  const notificationRequestId = useRef(0);
+  const notificationLoadRef = useRef<Promise<void> | null>(null);
 
-  const loadNotifications = async (silent = false) => {
-    if (!user) return;
+  const loadNotifications = (silent = false, force = false) => {
+    if (!user) return Promise.resolve();
+    if (notificationLoadRef.current && !force) return notificationLoadRef.current;
+
+    const requestId = ++notificationRequestId.current;
     if (!silent) setNotificationsLoading(true);
-    try {
-      const result = await notificationsService.list();
-      setNotifications(result.notifications);
-      setUnreadCount(result.unread_count);
-      setNotificationsError(false);
-    } catch {
-      setNotificationsError(true);
-      if (!silent) setNotifications([]);
-    } finally {
-      if (!silent) setNotificationsLoading(false);
-    }
+
+    const request = (async () => {
+      try {
+        const result = await notificationsService.list();
+        if (requestId !== notificationRequestId.current) return;
+        setNotifications(result.notifications);
+        setUnreadCount(result.unread_count);
+        setNotificationsError(false);
+      } catch {
+        if (requestId !== notificationRequestId.current) return;
+        setNotificationsError(true);
+        if (!silent) setNotifications([]);
+      } finally {
+        if (requestId === notificationRequestId.current && !silent) {
+          setNotificationsLoading(false);
+        }
+      }
+    })();
+
+    notificationLoadRef.current = request.finally(() => {
+      if (notificationLoadRef.current === request) notificationLoadRef.current = null;
+    });
+    return notificationLoadRef.current;
   };
 
   useEffect(() => {
@@ -86,7 +103,15 @@ export function TopHeader() {
         // Opening the target still matters if marking read fails.
       }
     }
-    if (notification.href) navigate(notification.href);
+    if (!notification.href) return;
+    if (notification.href.startsWith('/messages')) {
+      const [path, query = ''] = notification.href.split('?');
+      const params = new URLSearchParams(query);
+      params.set('open', String(Date.now()));
+      navigate(`${path}?${params.toString()}`);
+      return;
+    }
+    navigate(notification.href);
   };
 
   const handleSignOut = async (scope: 'current' | 'all' = 'current') => {
@@ -198,7 +223,7 @@ export function TopHeader() {
                 open={notificationsOpen}
                 onOpenChange={(open) => {
                   setNotificationsOpen(open);
-                  if (open) void loadNotifications();
+                  if (open) void loadNotifications(false, true);
                 }}
               >
                 <DropdownMenuTrigger asChild>
@@ -243,13 +268,15 @@ export function TopHeader() {
                   ) : notificationsError ? (
                     <div className="px-3 py-4 space-y-2">
                       <p className="text-sm text-red-600">Couldn't load notifications.</p>
-                      <button
-                        type="button"
-                        className="text-xs text-blue-600 hover:underline"
-                        onClick={() => { void loadNotifications(); }}
+                      <DropdownMenuItem
+                        className="text-xs text-blue-600"
+                        onSelect={(event) => {
+                          event.preventDefault();
+                          void loadNotifications(false, true);
+                        }}
                       >
                         Retry
-                      </button>
+                      </DropdownMenuItem>
                     </div>
                   ) : notifications.length === 0 ? (
                     <div className="px-3 py-4 text-sm text-gray-500">No notifications yet.</div>
