@@ -9,6 +9,8 @@ HTMLElement.prototype.hasPointerCapture = () => false;
 HTMLElement.prototype.setPointerCapture = () => {};
 HTMLElement.prototype.releasePointerCapture = () => {};
 HTMLElement.prototype.scrollIntoView = () => {};
+Element.prototype.scrollTo = () => {};
+window.scrollTo = () => {};
 Object.defineProperty(window.Image.prototype, 'src', {
   set(value: string) { this.setAttribute('src', value); queueMicrotask(() => this.onload?.(new Event('load'))); },
   get() { return this.getAttribute('src'); },

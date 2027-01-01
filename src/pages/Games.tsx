@@ -11,9 +11,11 @@ import { useGames } from '@/hooks/useGames';
 import { GameEvent, gameService } from '@/services/games';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useAuth } from '@/hooks/useAuth';
 import { GamesLoader } from '@/components/GamesLoader';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { GAME_SKILL_LEVELS } from '@/lib/gameVenue';
 
 export default function Games() {
   const [searchTerm, setSearchTerm] = useState('');
@@ -296,10 +298,9 @@ export default function Games() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Skill Levels</SelectItem>
-                <SelectItem value="1">Beginner</SelectItem>
-                <SelectItem value="2">Intermediate</SelectItem>
-                <SelectItem value="3">Advanced</SelectItem>
-                <SelectItem value="4">Expert</SelectItem>
+                {GAME_SKILL_LEVELS.map(level => (
+                  <SelectItem key={level.value} value={String(level.value)}>{level.label}</SelectItem>
+                ))}
               </SelectContent>
             </Select>
 
@@ -343,16 +344,27 @@ export default function Games() {
               )}
             </div>
 
-            <Button
-              variant={showMyGamesOnly ? "default" : "outline"}
-              onClick={() => setShowMyGamesOnly(!showMyGamesOnly)}
-              aria-pressed={showMyGamesOnly}
-              disabled={isLoading}
-              className="w-full sm:w-auto whitespace-nowrap"
-            >
-              <Trophy className="h-4 w-4 mr-2" />
-              My Games Only
-            </Button>
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant={showMyGamesOnly ? "default" : "outline"}
+                    onClick={() => setShowMyGamesOnly(!showMyGamesOnly)}
+                    aria-pressed={showMyGamesOnly}
+                    aria-label="My Games Only"
+                    title="Shows games you organise or have joined"
+                    disabled={isLoading}
+                    className="w-full sm:w-auto whitespace-nowrap"
+                  >
+                    <Trophy className="h-4 w-4 mr-2" />
+                    My Games Only
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  Shows games you organise or have joined
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
           </div>
 
           {/* User Interest Filtering Status */}

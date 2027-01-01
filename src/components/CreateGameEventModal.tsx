@@ -10,6 +10,7 @@ import { Loader2, Calendar, MapPin, Users, Trophy, X } from 'lucide-react';
 import { gameService, CreateGameEventData, GameEvent } from '@/services/games';
 import discussionsService from '@/services/discussions';
 import AddressInput from '@/components/ui/AddressInput';
+import { buildGameEventWritePayload, clampGameSkillLevel, clearedVenueDetails, GAME_SKILL_LEVELS, venueFieldsFromEvent } from '@/lib/gameVenue';
 
 interface CreateGameEventModalProps {
   open: boolean;
@@ -67,17 +68,8 @@ export function CreateGameEventModal({ open, onOpenChange, onGameCreated, event 
         ...emptyForm(),
         title: event.title || '',
         game_type_id: event.game_type_id || 0,
-        skill_level: event.skill_level > 3 ? 3 : (event.skill_level || 1),
-        location: event.location || '',
-        address: event.address || '',
-        city: event.city || '',
-        state: event.state || '',
-        postal_code: event.postal_code || '',
-        country: event.country || '',
-        latitude: event.latitude ?? null,
-        longitude: event.longitude ?? null,
-        community_name: event.community?.name || '',
-        borough: event.borough || '',
+        skill_level: clampGameSkillLevel(event.skill_level),
+        ...venueFieldsFromEvent(event),
         starts_at: toDateTimeLocal(event.starts_at),
         venue_booked: !!event.venue_booked,
         max_participants: event.max_participants || 10,
@@ -119,10 +111,11 @@ export function CreateGameEventModal({ open, onOpenChange, onGameCreated, event 
     setIsSubmitting(true);
 
     try {
+      const payload = buildGameEventWritePayload(formData, event);
       if (event) {
-        await gameService.updateEvent(event.id, formData);
+        await gameService.updateEvent(event.id, payload);
       } else {
-        await gameService.createEvent(formData);
+        await gameService.createEvent(payload as CreateGameEventData);
       }
       toast({
         title: 'Success',
@@ -147,6 +140,17 @@ export function CreateGameEventModal({ open, onOpenChange, onGameCreated, event 
       ...prev,
       [field]: value,
     }));
+  };
+
+  const handleLocationTyped = (value: string) => {
+    setFormData(prev => {
+      if (!event) return { ...prev, location: value };
+      const loadedLocation = (event.location || '').trim();
+      if (value.trim() === loadedLocation) {
+        return { ...prev, ...venueFieldsFromEvent(event), location: value };
+      }
+      return { ...prev, ...clearedVenueDetails(), location: value };
+    });
   };
 
   const handleAddressSelect = (address: any) => {
@@ -238,15 +242,15 @@ export function CreateGameEventModal({ open, onOpenChange, onGameCreated, event 
             <Label htmlFor="skill_level">Skill Level *</Label>
             <Select
               value={formData.skill_level.toString()}
-              onValueChange={(value) => handleInputChange('skill_level', parseInt(value))}
+              onValueChange={(value) => handleInputChange('skill_level', clampGameSkillLevel(value))}
             >
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="1">Beginner</SelectItem>
-                <SelectItem value="2">Intermediate</SelectItem>
-                <SelectItem value="3">Advanced</SelectItem>
+                {GAME_SKILL_LEVELS.map(level => (
+                  <SelectItem key={level.value} value={String(level.value)}>{level.label}</SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
@@ -255,7 +259,7 @@ export function CreateGameEventModal({ open, onOpenChange, onGameCreated, event 
           <div className="space-y-2">
             <AddressInput
               value={formData.location}
-              onChange={(value) => handleInputChange('location', value)}
+              onChange={handleLocationTyped}
               onAddressSelect={handleAddressSelect}
               placeholder="Enter game venue or location"
               label="Game Location *"

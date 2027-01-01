@@ -259,6 +259,7 @@ describe('Games Component', () => {
     renderWithProviders(<Games />);
 
     const myGamesToggle = screen.getByRole('button', { name: 'My Games Only' });
+    expect(myGamesToggle).toHaveAttribute('title', 'Shows games you organise or have joined');
     fireEvent.click(myGamesToggle);
 
     expect(mockUseGames).toHaveBeenCalledWith(
@@ -266,6 +267,14 @@ describe('Games Component', () => {
         my_games_only: true,
       }), expect.any(Boolean)
     );
+  });
+
+  it('does not offer Expert in the skill level filter', async () => {
+    renderWithProviders(<Games />);
+
+    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Skill level' }), { key: 'ArrowDown' });
+    expect(await screen.findByRole('option', { name: 'Advanced' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Expert' })).not.toBeInTheDocument();
   });
 
   it('joins a game when join button is clicked', async () => {

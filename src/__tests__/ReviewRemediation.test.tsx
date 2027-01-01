@@ -20,6 +20,13 @@ import Contact from '@/pages/Contact';
 import { toast } from 'sonner';
 
 vi.mock('@/hooks/useAuth');
+vi.mock('@/services/notifications', () => ({
+  notificationsService: {
+    list: vi.fn().mockResolvedValue({ notifications: [], unread_count: 0 }),
+    markAsRead: vi.fn(),
+    markAllAsRead: vi.fn(),
+  },
+}));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 const tournament: Tournament = {
