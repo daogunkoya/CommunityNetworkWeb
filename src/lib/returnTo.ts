@@ -4,6 +4,7 @@ const ALLOWED_PATH = [
   /^\/$/,
   /^\/dashboard\/?$/,
   /^\/discussion(?:\/[^/]+)?\/?$/,
+  /^\/discussions\/[^/]+\/?$/,
   /^\/games(?:\/[^/]+)?\/?$/,
   /^\/tournament(?:\/[^/]+)?\/?$/,
   /^\/messages\/?$/,

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { notificationsService, type AppNotification } from '@/services/notifications';
 import { Bell, User, LogOut, Settings, UserPlus, LogIn, Home, MessageSquare, Trophy, Calendar, MessageCircle, CheckCircle, Menu, X } from 'lucide-react';
 import { MatchGrinderLogo } from './MatchGrinderLogo';
 import { Button } from '@/components/ui/button';
@@ -35,6 +36,38 @@ export function TopHeader() {
   const location = useLocation();
   const { toast } = useToast();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const [notificationsLoading, setNotificationsLoading] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  const loadNotifications = async () => {
+    if (!user) return;
+    setNotificationsLoading(true);
+    try {
+      const result = await notificationsService.list();
+      setNotifications(result.notifications);
+      setUnreadCount(result.unread_count);
+    } catch {
+      setNotifications([]);
+    } finally {
+      setNotificationsLoading(false);
+    }
+  };
+
+  const openNotification = async (notification: AppNotification) => {
+    setNotificationsOpen(false);
+    if (!notification.read_at) {
+      try {
+        await notificationsService.markAsRead(notification.id);
+        setUnreadCount(count => Math.max(0, count - 1));
+        setNotifications(items => items.map(item => item.id === notification.id ? { ...item, read_at: new Date().toISOString() } : item));
+      } catch {
+        // Opening the target still matters if marking read fails.
+      }
+    }
+    if (notification.href) navigate(notification.href);
+  };
 
   const handleSignOut = async (scope: 'current' | 'all' = 'current') => {
     if (scope === 'all' && !confirm('Sign out of all devices? This ends every session, including this one.')) return;
@@ -139,6 +172,77 @@ export function TopHeader() {
             >
               {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </Button>
+
+            {user && (
+              <DropdownMenu
+                open={notificationsOpen}
+                onOpenChange={(open) => {
+                  setNotificationsOpen(open);
+                  if (open) void loadNotifications();
+                }}
+              >
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label="Notifications"
+                    className="relative w-10 h-10 rounded-xl hover:bg-gray-50"
+                  >
+                    <Bell className="h-5 w-5 text-gray-600" />
+                    {unreadCount > 0 && (
+                      <span className="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full bg-red-600 text-white text-[10px] leading-4 text-center">
+                        {unreadCount > 9 ? '9+' : unreadCount}
+                      </span>
+                    )}
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-80 mt-2 rounded-xl border-gray-100 shadow-lg max-h-96 overflow-y-auto">
+                  <div className="px-3 py-2 border-b border-gray-100 flex items-center justify-between">
+                    <p className="text-sm font-medium text-gray-900">Notifications</p>
+                    {unreadCount > 0 && (
+                      <button
+                        type="button"
+                        className="text-xs text-blue-600 hover:underline"
+                        onClick={async (event) => {
+                          event.preventDefault();
+                          try {
+                            await notificationsService.markAllAsRead();
+                            setUnreadCount(0);
+                            setNotifications(items => items.map(item => ({ ...item, read_at: item.read_at || new Date().toISOString() })));
+                          } catch {
+                            // Keep the list visible if mark-all fails.
+                          }
+                        }}
+                      >
+                        Mark all read
+                      </button>
+                    )}
+                  </div>
+                  {notificationsLoading ? (
+                    <div className="px-3 py-4 text-sm text-gray-500">Loading notifications...</div>
+                  ) : notifications.length === 0 ? (
+                    <div className="px-3 py-4 text-sm text-gray-500">No notifications yet.</div>
+                  ) : (
+                    notifications.map(notification => (
+                      <DropdownMenuItem
+                        key={notification.id}
+                        className="py-3 items-start"
+                        onClick={() => { void openNotification(notification); }}
+                      >
+                        <span className="flex flex-col gap-0.5 min-w-0">
+                          <span className={cn('font-medium truncate', !notification.read_at && 'text-gray-900')}>
+                            {notification.title}
+                          </span>
+                          {notification.body && (
+                            <span className="text-xs text-gray-500 line-clamp-2">{notification.body}</span>
+                          )}
+                        </span>
+                      </DropdownMenuItem>
+                    ))
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
 
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
