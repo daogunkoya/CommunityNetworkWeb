@@ -155,7 +155,7 @@ it('asks the API for my_games_only and still shows a joined game the user does n
   expect(screen.getByText('York Courts')).toBeInTheDocument();
 });
 
-it('prefills venue fields on edit and sends them together on save', async () => {
+it('prefills venue fields on edit and omits them when only the title changes', async () => {
   const update = vi.spyOn(gameService, 'updateEvent').mockResolvedValue(joinedGame);
   render(
     <MemoryRouter>
@@ -175,22 +175,82 @@ it('prefills venue fields on edit and sends them together on save', async () => 
   fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
 
   await waitFor(() => expect(update).toHaveBeenCalled());
-  expect(update).toHaveBeenCalledWith(22, expect.objectContaining({
+  const payload = update.mock.calls[0][1];
+  expect(payload).toEqual(expect.objectContaining({
     title: 'Updated Tennis',
-    location: 'York Courts',
-    address: '1 Court Lane',
-    city: 'York',
-    latitude: 53.96,
-    longitude: -1.08,
-    state: 'North Yorkshire',
-    postal_code: 'YO1 1AA',
-    country: 'UK',
     skill_level: 2,
   }));
+  for (const field of ['location', 'address', 'city', 'latitude', 'longitude', 'state', 'postal_code', 'country']) {
+    expect(payload).not.toHaveProperty(field);
+  }
 });
 
-it('builds a write payload that keeps venue fields together and caps skill at 3', () => {
-  const payload = buildGameEventWritePayload({
+it('sends no venue fields when an edit only changes notes', async () => {
+  const update = vi.spyOn(gameService, 'updateEvent').mockResolvedValue(joinedGame);
+  const loadedWithoutCoords = {
+    ...joinedGame,
+    game_type_id: 3,
+    organiser,
+    notes: 'Bring spare balls',
+    address: undefined,
+    city: undefined,
+    state: undefined,
+    postal_code: undefined,
+    country: undefined,
+    latitude: undefined,
+    longitude: undefined,
+  };
+  render(
+    <MemoryRouter>
+      <CreateGameEventModal
+        open
+        event={loadedWithoutCoords}
+        onOpenChange={vi.fn()}
+        onGameCreated={vi.fn()}
+      />
+    </MemoryRouter>,
+  );
+
+  expect(await screen.findByDisplayValue('York Courts')).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Notes'), { target: { value: 'Court 2 if wet' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+  await waitFor(() => expect(update).toHaveBeenCalled());
+  const payload = update.mock.calls[0][1];
+  expect(payload).toEqual(expect.objectContaining({ notes: 'Court 2 if wet' }));
+  for (const field of ['location', 'address', 'city', 'latitude', 'longitude', 'state', 'postal_code', 'country']) {
+    expect(payload).not.toHaveProperty(field);
+  }
+});
+
+it('sends changed venue fields together and never posts empty strings or null coordinates', () => {
+  const original = {
+    ...joinedGame,
+    latitude: undefined,
+    longitude: undefined,
+    address: undefined,
+    city: undefined,
+    state: undefined,
+    postal_code: undefined,
+    country: undefined,
+  };
+  const unchanged = buildGameEventWritePayload({
+    game_type_id: 3,
+    skill_level: 2,
+    location: 'York Courts',
+    address: '',
+    city: '',
+    latitude: null,
+    longitude: null,
+    starts_at: '2027-01-10T18:00',
+    notes: 'Court 2 if wet',
+  }, original);
+  expect(unchanged.notes).toBe('Court 2 if wet');
+  for (const field of ['location', 'address', 'city', 'latitude', 'longitude', 'state', 'postal_code', 'country']) {
+    expect(unchanged).not.toHaveProperty(field);
+  }
+
+  const changed = buildGameEventWritePayload({
     game_type_id: 3,
     skill_level: 4,
     location: 'New Leisure Centre',
@@ -202,8 +262,8 @@ it('builds a write payload that keeps venue fields together and caps skill at 3'
     postal_code: 'M1 1AA',
     country: 'UK',
     starts_at: '2027-01-12T18:00',
-  });
-  expect(payload).toEqual(expect.objectContaining({
+  }, original);
+  expect(changed).toEqual(expect.objectContaining({
     skill_level: 3,
     location: 'New Leisure Centre',
     address: '99 New Road',
@@ -214,6 +274,22 @@ it('builds a write payload that keeps venue fields together and caps skill at 3'
     postal_code: 'M1 1AA',
     country: 'UK',
   }));
+
+  const partialChange = buildGameEventWritePayload({
+    game_type_id: 3,
+    skill_level: 2,
+    location: 'Typed Court',
+    address: '',
+    city: '',
+    latitude: null,
+    longitude: null,
+    starts_at: '2027-01-10T18:00',
+  }, original);
+  expect(partialChange.location).toBe('Typed Court');
+  expect(partialChange).not.toHaveProperty('latitude');
+  expect(partialChange).not.toHaveProperty('longitude');
+  expect(partialChange).not.toHaveProperty('address');
+  expect(partialChange).not.toHaveProperty('city');
   expect(venueFieldsFromEvent(joinedGame).city).toBe('York');
 });
 

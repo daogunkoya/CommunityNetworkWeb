@@ -111,11 +111,11 @@ export function CreateGameEventModal({ open, onOpenChange, onGameCreated, event 
     setIsSubmitting(true);
 
     try {
-      const payload = buildGameEventWritePayload(formData);
+      const payload = buildGameEventWritePayload(formData, event);
       if (event) {
         await gameService.updateEvent(event.id, payload);
       } else {
-        await gameService.createEvent(payload);
+        await gameService.createEvent(payload as CreateGameEventData);
       }
       toast({
         title: 'Success',
