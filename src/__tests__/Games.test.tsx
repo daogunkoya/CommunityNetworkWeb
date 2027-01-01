@@ -216,8 +216,12 @@ describe('Games Component', () => {
     const searchInput = screen.getByPlaceholderText('Search games...');
     fireEvent.change(searchInput, { target: { value: 'Central Park' } });
 
-    // The useGames hook should be called with the location filter
     expect(mockUseGames).toHaveBeenCalledWith(
+      expect.objectContaining({
+        search: 'Central Park',
+      }), expect.any(Boolean)
+    );
+    expect(mockUseGames).not.toHaveBeenCalledWith(
       expect.objectContaining({
         location: 'Central Park',
       }), expect.any(Boolean)

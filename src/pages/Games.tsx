@@ -80,7 +80,7 @@ export default function Games() {
     isDeleting,
   } = useGames({
     sport: selectedSport === 'all' ? undefined : selectedSport,
-    location: searchTerm || undefined,
+    search: searchTerm || undefined,
     skill_level: selectedSkillLevel === 'all' ? undefined : parseInt(selectedSkillLevel),
     my_games_only: showMyGamesOnly,
     date_from: selectedDateRange === 'today' ? new Date().toISOString().split('T')[0] : 

@@ -6,7 +6,8 @@ After QA, install the prepared `deploy/nginx/matchgrinder.conf` and reload nginx
 
 Expected after that later host step:
 
-- Hashed `/assets/` responses send `Cache-Control: public, max-age=31536000, immutable`
+- Successful hashed `/assets/` responses send `Cache-Control: public, max-age=31536000, immutable`
+- Missing `/assets/` files return 404 with `Cache-Control: no-store`
 - `index.html` and client routes send `Cache-Control: no-cache`
 - HTTPS listens with HTTP/2 (`listen 443 ssl http2`)
 - `Server` no longer includes the nginx version (`server_tokens off`)

@@ -45,19 +45,22 @@ echo | openssl s_client -connect matchgrinder.com:443 -servername www.matchgrind
 
 ### nginx
 
-Install the prepared files from this repo (after QA):
+Install the prepared files from this repo (after QA). Follow `docs/www-domain-runbook.md` for DNS, certificate expand, and enabling the gated HTTPS www block.
 
 1. Copy `deploy/nginx/matchgrinder-security-headers.conf` to `/etc/nginx/snippets/matchgrinder-security-headers.conf`.
-2. Replace the live site config with `deploy/nginx/matchgrinder.conf`.
+2. Replace the live site config with `deploy/nginx/matchgrinder.conf`. Leave the HTTPS www server block commented until the certificate SAN includes `www.matchgrinder.com`.
 3. `sudo nginx -t && sudo systemctl reload nginx`.
 
-Expected:
+Expected after the prepared config is loaded, and before the HTTPS www block is enabled:
 
-- `http://www.matchgrinder.com/` → `301` `https://matchgrinder.com/`
-- `https://www.matchgrinder.com/games` → `301` `https://matchgrinder.com/games`
+- `http://www.matchgrinder.com/` → `301` `https://matchgrinder.com/` once DNS answers
 - `http://matchgrinder.com/` → `301` `https://matchgrinder.com/`
 - Unknown routes still return HTTP 404
 - `GET /api` still returns `301` to `/api/`
+
+After the runbook certificate expand and uncomment steps:
+
+- `https://www.matchgrinder.com/games` → `301` `https://matchgrinder.com/games`
 
 ## 2. Compress JS and CSS
 

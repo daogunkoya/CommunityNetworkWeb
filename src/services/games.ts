@@ -81,6 +81,8 @@ export interface UpdateGameEventData extends Partial<CreateGameEventData> {}
 
 export interface GameEventFilters {
   sport?: string;
+  search?: string;
+  game_type?: string;
   location?: string;
   date_from?: string;
   date_to?: string;
